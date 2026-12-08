@@ -5,5 +5,5 @@
 - [x] M2 Storage layer: store.py (LocalStore + FirestoreStore) + tests
 - [x] M3 Accounts: sign up / log in with scrypt hashing + tests
 - [x] M4 Messaging UI: conversation view, send, auto-refresh
-- [ ] M5 Link warning: link buttons + st.dialog with risk score and reasons
+- [x] M5 Link warning: link buttons + st.dialog with risk score and reasons
 - [ ] M6 Polish and docs: README complete, AppTest smoke test, final test run
