@@ -1,9 +1,7 @@
-import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-import analyzer  # noqa: E402
+from phishing import services as analyzer
+from phishing.reasons import build_reasons
 
 KEYS = {"score", "level", "probability", "reasons", "features"}
 
