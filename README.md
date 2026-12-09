@@ -54,13 +54,13 @@ Without secrets, the app uses a local file `.local_store.json`. The sidebar and 
 2. Open Build > Firestore Database. Create a database in production mode.
 3. Open Project settings > Service accounts. Click "Generate new private key". A JSON file downloads.
 4. Copy `.streamlit/secrets.toml.example` to `.streamlit/secrets.toml`. Paste the values from the JSON file into the `[firebase]` table.
-5. Run `streamlit run app.py`. The caption now says "Cloud Firestore".
+5. Run `streamlit run app.py`.
 
 Never commit `.streamlit/secrets.toml`. It is in `.gitignore`.
 
 ## Data model
 
-- `users/{username}`: `salt`, `pw_hash`, `created_at`.
+- `users/{username}`: `name`, `email`, `salt`, `pw_hash`, `created_at`. Old users have no `name` or `email`. The app shows their username.
 - `messages/{auto-id}`: `conversation_id`, `sender`, `recipient`, `text`, `created_at`.
 
 `conversation_id` is the two usernames sorted and joined with `__`.
@@ -73,6 +73,11 @@ The app queries with one `where('conversation_id','==',...)` and sorts by `creat
 - Firestore has per-document security rules. This app does not use them: the Admin SDK bypasses rules. Production mode blocks direct client access.
 - Realtime Database is simpler for live sync. That benefit is lost here, because Streamlit polls every 3 seconds anyway.
 - Streamlit runs on the server, so the Admin SDK with a service account is used. No Firebase client JavaScript is needed.
+
+## Accounts
+
+Firebase Auth is not used. The Admin SDK cannot verify passwords. Sign-in needs the Web API key plus REST or browser JS, which Streamlit does not use. It would also need email verification and reset, so moving to Firebase Auth is the next step for a real product.
+Email is only a stored contact field. The app sends and verifies nothing.
 
 ## Tests
 

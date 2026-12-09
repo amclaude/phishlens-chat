@@ -17,12 +17,19 @@ class FirestoreStore:
             app = firebase_admin.initialize_app(credentials.Certificate(dict(service_account)))
         self.db = firestore.client(app)
 
-    def create_user(self, username, password):
-        """Return False if the username is taken. Raise ValueError on bad input."""
+    def create_user(self, username, password, name, email):
+        """Return False if the username is taken. Raise ValueError on bad input or a taken email."""
         from google.api_core.exceptions import AlreadyExists
+        from google.cloud.firestore_v1.base_query import FieldFilter
 
         username = models.normalize_username(username)
-        user = auth_services.build_user(username, password)
+        user = auth_services.build_user(username, password, name, email)
+        if self.db.collection("users").document(username).get().exists:
+            return False
+        # LIMIT: check then create is not atomic, two signups with one email at the same moment can both pass
+        taken = self.db.collection("users").where(filter=FieldFilter("email", "==", user["email"])).limit(1).get()
+        if len(taken) > 0:
+            raise ValueError("That email is already used.")
         try:
             self.db.collection("users").document(username).create(user)
         except AlreadyExists:
@@ -38,6 +45,10 @@ class FirestoreStore:
 
     def list_users(self):
         return sorted(doc.id for doc in self.db.collection("users").list_documents())
+
+    def list_profiles(self):
+        """Return {username: {"name": ...}}. Never return salt, pw_hash or email."""
+        return {doc.id: {"name": (doc.to_dict() or {}).get("name")} for doc in self.db.collection("users").stream()}
 
     def send_message(self, sender, recipient, text):
         self.db.collection("messages").add(chat_models.new_message(sender, recipient, text))

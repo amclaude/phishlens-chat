@@ -17,3 +17,8 @@ Django-style layout: config package plus small apps (models / services / views /
 - [x] R3 Phishing app: services, reasons, views, artifacts, tests
 - [x] R4 Chat app: models, services, utils, views, tests
 - [x] R5 Thin app.py, pytest.ini, README structure section, final full test run
+
+## Profile fields
+
+- [x] P1 Name and email on user accounts: validation, unique email, both stores
+- [x] P2 Display names in the UI and name and email fields on the signup form

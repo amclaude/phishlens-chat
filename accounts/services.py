@@ -28,19 +28,28 @@ def verify_password(password, salt_hex, hash_hex):
     return hmac.compare_digest(actual, expected)
 
 
-def build_user(username, password):
+def build_user(username, password, name, email):
     """Check the rules, hash the password, return the user document. Raise ValueError on bad input."""
+    name = name.strip()
+    email = models.normalize_email(email)
     if not settings.USERNAME_RE.fullmatch(username):
         raise ValueError("Username must be 3-20 letters or digits.")
     if len(password) < settings.MIN_PASSWORD_LENGTH:
         raise ValueError("Password must be at least 4 characters.")
+    if not 1 <= len(name) <= settings.NAME_MAX_LENGTH:
+        raise ValueError(f"Name must be 1-{settings.NAME_MAX_LENGTH} characters.")
+    if len(email) > settings.EMAIL_MAX_LENGTH or not settings.EMAIL_RE.fullmatch(email):
+        raise ValueError("Enter a valid email address.")
     salt, pw_hash = hash_password(password)
-    return models.new_user(salt, pw_hash)
+    return models.new_user(name, email, salt, pw_hash)
 
 
-def signup(db, username, password):
-    """Return the normalized username, or None if it is taken. Raise ValueError on bad input."""
-    if db.create_user(username, password):
+def signup(db, username, password, name, email):
+    """Return the normalized username, or None if it is taken.
+
+    Raise ValueError on bad input or when the email is already used.
+    """
+    if db.create_user(username, password, name, email):
         return models.normalize_username(username)
     return None
 

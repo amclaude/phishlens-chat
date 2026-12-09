@@ -6,7 +6,6 @@ from accounts import services
 
 def login_screen(db):
     st.title("PhishLens Chat")
-    st.caption(f"Storage: {db.name}")
     tab_login, tab_signup = st.tabs(["Log in", "Sign up"])
     with tab_login:
         username = st.text_input("Username", key="login_user")
@@ -19,11 +18,13 @@ def login_screen(db):
             else:
                 st.error("Wrong username or password.")
     with tab_signup:
+        name = st.text_input("Name", key="signup_name", help="Shown to other users, 1-50 characters")
+        email = st.text_input("Email", key="signup_email", help="Stored as a contact field. Not verified.")
         username = st.text_input("Username", key="signup_user", help="3-20 letters or digits")
         password = st.text_input("Password", type="password", key="signup_pass", help="At least 4 characters")
         if st.button("Sign up", key="signup_btn"):
             try:
-                user = services.signup(db, username, password)
+                user = services.signup(db, username, password, name, email)
             except ValueError as err:
                 st.error(str(err))
             else:

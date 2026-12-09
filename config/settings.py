@@ -11,6 +11,9 @@ POLL_SECONDS = 3
 # No '_' or '/', so conversation ids stay unambiguous and document paths stay valid.
 USERNAME_RE = re.compile(r"[a-z0-9]{3,20}")
 MIN_PASSWORD_LENGTH = 4
+NAME_MAX_LENGTH = 50
+EMAIL_MAX_LENGTH = 254
+EMAIL_RE = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 
 # Default risk bands. The model metadata file has the same values and is the one the app reads.
 RISK_BANDS = [

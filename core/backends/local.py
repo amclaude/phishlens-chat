@@ -27,14 +27,17 @@ class LocalStore:
         tmp.write_text(json.dumps(data), encoding="utf-8")
         os.replace(tmp, self.path)
 
-    def create_user(self, username, password):
-        """Return False if the username is taken. Raise ValueError on bad input."""
+    def create_user(self, username, password, name, email):
+        """Return False if the username is taken. Raise ValueError on bad input or a taken email."""
         username = models.normalize_username(username)
-        user = auth_services.build_user(username, password)
+        user = auth_services.build_user(username, password, name, email)
         with self._lock:
             data = self._read()
             if username in data["users"]:
                 return False
+            # LIMIT: scans every user, fine for a class demo
+            if any(u.get("email") == user["email"] for u in data["users"].values()):
+                raise ValueError("That email is already used.")
             data["users"][username] = user
             self._write(data)
         return True
@@ -45,6 +48,10 @@ class LocalStore:
 
     def list_users(self):
         return sorted(self._read()["users"])
+
+    def list_profiles(self):
+        """Return {username: {"name": ...}}. Never return salt, pw_hash or email."""
+        return {username: {"name": u.get("name")} for username, u in self._read()["users"].items()}
 
     def send_message(self, sender, recipient, text):
         with self._lock:
