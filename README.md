@@ -7,11 +7,32 @@ This is a showcase of integration for a class defense. It is not a product.
 
 ## Architecture
 
-1. `app.py` is the Streamlit UI: login, chat, link buttons, warning dialog.
-2. `links.py` finds URLs in message text with a regex.
-3. `analyzer.py` loads the model from `model/` once and scores a URL. It never fetches the URL.
-4. `store.py` has one interface (`create_user`, `verify_user`, `list_users`, `send_message`, `get_conversation`) with two backends: `FirestoreStore` and `LocalStore`.
-5. `auth.py` hashes passwords with `hashlib.scrypt` and a random salt.
+1. `app.py` sets up the page and picks the login screen or the chat screen.
+2. `chat/utils.py` finds URLs in message text with a regex.
+3. `phishing/services.py` loads the model from `phishing/artifacts/` once and scores a URL. It never fetches the URL.
+4. `core/backends/` has two backends with one interface (`create_user`, `verify_user`, `list_users`, `send_message`, `get_conversation`): `FirestoreStore` and `LocalStore`. `core/db.py` picks one.
+5. `accounts/services.py` hashes passwords with `hashlib.scrypt` and a random salt.
+
+## Project structure
+
+```
+phishlens-chat/
+  app.py              entry point
+  config/settings.py  constants
+  core/               db.py, backends/, tests/
+  accounts/           models.py, services.py, views.py, tests/
+  chat/               models.py, services.py, utils.py, views.py, tests/
+  phishing/           services.py, reasons.py, views.py, artifacts/, tests/
+  tests/test_app.py   whole-app smoke test
+  pytest.ini
+```
+
+The layout follows the Django idea. It does not use Django.
+
+- `config/` is like `settings.py`.
+- `app.py` is like `urls.py` and `wsgi.py`.
+- Each app has models, services, views and tests.
+- Views call services. Only `views.py`, `core/db.py` and `app.py` import Streamlit.
 
 Links are shown as buttons, not anchors. Every click goes through the model first.
 The pop-up shows a score from 0 to 100, a risk level (Low, Medium, High) and plain reasons.
@@ -56,9 +77,10 @@ The app queries with one `where('conversation_id','==',...)` and sorts by `creat
 ## Tests
 
 ```
-.venv/bin/python -m pytest tests -q
+.venv/bin/python -m pytest -q
 ```
 
+`pytest.ini` sets the test folders (each app's `tests/` plus `tests/`) and puts the project root on the import path.
 Tests use `LocalStore` and `streamlit.testing.v1.AppTest`. They need no network and no secrets.
 
 ## Limitations

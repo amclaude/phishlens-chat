@@ -7,3 +7,13 @@
 - [x] M4 Messaging UI: conversation view, send, auto-refresh
 - [x] M5 Link warning: link buttons + st.dialog with risk score and reasons
 - [x] M6 Polish and docs: README complete, AppTest smoke test, final test run
+
+## Restructure
+
+Django-style layout: config package plus small apps (models / services / views / tests).
+
+- [x] R1 Config and core: config/settings.py, core/db.py, core/backends/
+- [x] R2 Accounts app: models, services, views, tests
+- [x] R3 Phishing app: services, reasons, views, artifacts, tests
+- [x] R4 Chat app: models, services, utils, views, tests
+- [x] R5 Thin app.py, pytest.ini, README structure section, final full test run
