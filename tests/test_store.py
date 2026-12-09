@@ -6,11 +6,12 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import store  # noqa: E402
+from core.backends.local import LocalStore  # noqa: E402
 
 
 @pytest.fixture
 def s(tmp_path):
-    return store.LocalStore(tmp_path / "store.json")
+    return LocalStore(tmp_path / "store.json")
 
 
 def test_conversation_id_is_sorted():
@@ -61,8 +62,8 @@ def test_empty_conversation(s):
 
 def test_data_is_saved_to_disk(tmp_path):
     path = tmp_path / "store.json"
-    store.LocalStore(path).create_user("alice", "pass1234")
-    assert store.LocalStore(path).list_users() == ["alice"]
+    LocalStore(path).create_user("alice", "pass1234")
+    assert LocalStore(path).list_users() == ["alice"]
 
 
 def test_verify_user(s):

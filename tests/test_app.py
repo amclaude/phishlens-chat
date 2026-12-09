@@ -8,12 +8,12 @@ from streamlit.testing.v1 import AppTest
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-import store  # noqa: E402
+from core.backends.local import LocalStore  # noqa: E402
 
 
 @pytest.fixture
 def app(tmp_path, monkeypatch):
-    monkeypatch.setattr(store.LocalStore.__init__, "__defaults__", (tmp_path / "s.json",))
+    monkeypatch.setattr(LocalStore.__init__, "__defaults__", (tmp_path / "s.json",))
     st.cache_resource.clear()
     yield AppTest.from_file(str(ROOT / "app.py"), default_timeout=60)
     st.cache_resource.clear()
@@ -36,7 +36,7 @@ def test_wrong_login_shows_error(app):
 
 
 def test_signup_then_link_button_opens_warning(app, tmp_path):
-    db = store.LocalStore(tmp_path / "s.json")
+    db = LocalStore(tmp_path / "s.json")
     db.create_user("bob", "pass1234")
     db.send_message("bob", "alice", "check http://185.23.44.9/verify/login.php now")
     at = app.run()

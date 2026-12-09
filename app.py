@@ -4,20 +4,11 @@ import streamlit as st
 import analyzer
 import links
 import store
+from core.db import get_store
 
 st.set_page_config(page_title="PhishLens Chat", page_icon="\U0001F6E1")
 
 LEVEL_COLOR = {"Low": "green", "Medium": "orange", "High": "red"}
-
-
-@st.cache_resource
-def get_store():
-    """Use Firestore when secrets have a [firebase] table, else the local JSON file."""
-    try:
-        service_account = st.secrets["firebase"]
-    except Exception:
-        return store.LocalStore()
-    return store.FirestoreStore(service_account)
 
 
 @st.cache_resource

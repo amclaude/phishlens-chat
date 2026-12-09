@@ -1,0 +1,58 @@
+"""Local JSON file backend. Same interface as the Firestore backend."""
+import json
+import os
+import threading
+from pathlib import Path
+
+import auth
+import store
+from config import settings
+
+
+class LocalStore:
+    name = "Local JSON file"
+    # LIMIT: lock covers one process only, use Firestore for more than one server
+    _lock = threading.Lock()
+
+    def __init__(self, path=settings.LOCAL_STORE_PATH):
+        self.path = Path(path)
+
+    def _read(self):
+        if not self.path.exists():
+            return {"users": {}, "messages": []}
+        return json.loads(self.path.read_text(encoding="utf-8"))
+
+    def _write(self, data):
+        tmp = self.path.with_name(self.path.name + ".tmp")
+        tmp.write_text(json.dumps(data), encoding="utf-8")
+        os.replace(tmp, self.path)
+
+    def create_user(self, username, password):
+        """Return False if the username is taken. Raise ValueError on bad input."""
+        username = store.normalize_username(username)
+        user = store._new_user(username, password)
+        with self._lock:
+            data = self._read()
+            if username in data["users"]:
+                return False
+            data["users"][username] = user
+            self._write(data)
+        return True
+
+    def verify_user(self, username, password):
+        user = self._read()["users"].get(store.normalize_username(username))
+        return bool(user) and auth.verify_password(password, user["salt"], user["pw_hash"])
+
+    def list_users(self):
+        return sorted(self._read()["users"])
+
+    def send_message(self, sender, recipient, text):
+        with self._lock:
+            data = self._read()
+            data["messages"].append(store._new_message(sender, recipient, text))
+            self._write(data)
+
+    def get_conversation(self, a, b):
+        cid = store.conversation_id(a, b)
+        found = [m for m in self._read()["messages"] if m["conversation_id"] == cid]
+        return sorted(found, key=lambda m: m["created_at"])
