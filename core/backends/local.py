@@ -4,7 +4,8 @@ import os
 import threading
 from pathlib import Path
 
-import auth
+from accounts import services as auth_services
+from accounts import models
 import store
 from config import settings
 
@@ -29,8 +30,8 @@ class LocalStore:
 
     def create_user(self, username, password):
         """Return False if the username is taken. Raise ValueError on bad input."""
-        username = store.normalize_username(username)
-        user = store._new_user(username, password)
+        username = models.normalize_username(username)
+        user = auth_services.build_user(username, password)
         with self._lock:
             data = self._read()
             if username in data["users"]:
@@ -40,8 +41,8 @@ class LocalStore:
         return True
 
     def verify_user(self, username, password):
-        user = self._read()["users"].get(store.normalize_username(username))
-        return bool(user) and auth.verify_password(password, user["salt"], user["pw_hash"])
+        user = self._read()["users"].get(models.normalize_username(username))
+        return bool(user) and auth_services.verify_password(password, user["salt"], user["pw_hash"])
 
     def list_users(self):
         return sorted(self._read()["users"])

@@ -1,7 +1,7 @@
 """User and message helpers shared by the storage backends."""
 import time
 
-import auth
+from accounts import services as auth_services
 from config import settings
 
 
@@ -18,7 +18,7 @@ def _new_user(username, password):
         raise ValueError("Username must be 3-20 letters or digits.")
     if len(password) < settings.MIN_PASSWORD_LENGTH:
         raise ValueError("Password must be at least 4 characters.")
-    salt, pw_hash = auth.hash_password(password)
+    salt, pw_hash = auth_services.hash_password(password)
     return {"salt": salt, "pw_hash": pw_hash, "created_at": time.time()}
 
 

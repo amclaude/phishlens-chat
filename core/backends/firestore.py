@@ -1,5 +1,6 @@
 """Cloud Firestore backend. Same interface as the local backend."""
-import auth
+from accounts import services as auth_services
+from accounts import models
 import store
 from config import settings
 
@@ -21,8 +22,8 @@ class FirestoreStore:
         """Return False if the username is taken. Raise ValueError on bad input."""
         from google.api_core.exceptions import AlreadyExists
 
-        username = store.normalize_username(username)
-        user = store._new_user(username, password)
+        username = models.normalize_username(username)
+        user = auth_services.build_user(username, password)
         try:
             self.db.collection("users").document(username).create(user)
         except AlreadyExists:
@@ -30,11 +31,11 @@ class FirestoreStore:
         return True
 
     def verify_user(self, username, password):
-        username = store.normalize_username(username)
+        username = models.normalize_username(username)
         if not settings.USERNAME_RE.fullmatch(username):
             return False
         user = self.db.collection("users").document(username).get().to_dict()
-        return bool(user) and auth.verify_password(password, user["salt"], user["pw_hash"])
+        return bool(user) and auth_services.verify_password(password, user["salt"], user["pw_hash"])
 
     def list_users(self):
         return sorted(doc.id for doc in self.db.collection("users").list_documents())

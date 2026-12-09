@@ -3,7 +3,7 @@ import streamlit as st
 
 import analyzer
 import links
-import store
+from accounts.views import login_screen
 from core.db import get_store
 
 st.set_page_config(page_title="PhishLens Chat", page_icon="\U0001F6E1")
@@ -39,35 +39,6 @@ def show_warning(url):
         st.rerun()
     open_url = analyzer.normalize_url(url)
     col2.link_button("Open anyway", open_url, use_container_width=True)
-
-
-def login_screen(db):
-    st.title("PhishLens Chat")
-    st.caption(f"Storage: {db.name}")
-    tab_login, tab_signup = st.tabs(["Log in", "Sign up"])
-    with tab_login:
-        username = st.text_input("Username", key="login_user")
-        password = st.text_input("Password", type="password", key="login_pass")
-        if st.button("Log in", key="login_btn"):
-            if db.verify_user(username, password):
-                st.session_state.user = store.normalize_username(username)
-                st.rerun()
-            else:
-                st.error("Wrong username or password.")
-    with tab_signup:
-        username = st.text_input("Username", key="signup_user", help="3-20 letters or digits")
-        password = st.text_input("Password", type="password", key="signup_pass", help="At least 4 characters")
-        if st.button("Sign up", key="signup_btn"):
-            try:
-                created = db.create_user(username, password)
-            except ValueError as err:
-                st.error(str(err))
-            else:
-                if created:
-                    st.session_state.user = store.normalize_username(username)
-                    st.rerun()
-                else:
-                    st.error("That username is taken.")
 
 
 @st.fragment(run_every=3)
