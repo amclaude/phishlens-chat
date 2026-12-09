@@ -1,9 +1,6 @@
-import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-import links  # noqa: E402
+from chat import utils as links
 
 
 def test_extracts_http_and_https():

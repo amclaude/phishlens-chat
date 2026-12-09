@@ -4,9 +4,8 @@ import os
 import threading
 from pathlib import Path
 
-from accounts import services as auth_services
-from accounts import models
-import store
+from accounts import models, services as auth_services
+from chat import models as chat_models
 from config import settings
 
 
@@ -50,10 +49,10 @@ class LocalStore:
     def send_message(self, sender, recipient, text):
         with self._lock:
             data = self._read()
-            data["messages"].append(store._new_message(sender, recipient, text))
+            data["messages"].append(chat_models.new_message(sender, recipient, text))
             self._write(data)
 
     def get_conversation(self, a, b):
-        cid = store.conversation_id(a, b)
+        cid = chat_models.conversation_id(a, b)
         found = [m for m in self._read()["messages"] if m["conversation_id"] == cid]
         return sorted(found, key=lambda m: m["created_at"])

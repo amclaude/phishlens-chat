@@ -1,7 +1,6 @@
 """Cloud Firestore backend. Same interface as the local backend."""
-from accounts import services as auth_services
-from accounts import models
-import store
+from accounts import models, services as auth_services
+from chat import models as chat_models
 from config import settings
 
 
@@ -41,13 +40,13 @@ class FirestoreStore:
         return sorted(doc.id for doc in self.db.collection("users").list_documents())
 
     def send_message(self, sender, recipient, text):
-        self.db.collection("messages").add(store._new_message(sender, recipient, text))
+        self.db.collection("messages").add(chat_models.new_message(sender, recipient, text))
 
     def get_conversation(self, a, b):
         from google.cloud.firestore_v1.base_query import FieldFilter
 
         # LIMIT: reads the whole conversation on every refresh, add paging for long chats
         query = self.db.collection("messages").where(
-            filter=FieldFilter("conversation_id", "==", store.conversation_id(a, b))
+            filter=FieldFilter("conversation_id", "==", chat_models.conversation_id(a, b))
         )
         return sorted((d.to_dict() for d in query.stream()), key=lambda m: m["created_at"])

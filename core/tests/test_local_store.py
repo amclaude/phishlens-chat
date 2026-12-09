@@ -1,12 +1,7 @@
-import sys
-from pathlib import Path
-
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-
-import store  # noqa: E402
-from core.backends.local import LocalStore  # noqa: E402
+from chat.models import conversation_id
+from core.backends.local import LocalStore
 
 
 @pytest.fixture
@@ -15,8 +10,8 @@ def s(tmp_path):
 
 
 def test_conversation_id_is_sorted():
-    assert store.conversation_id("bob", "alice") == "alice__bob"
-    assert store.conversation_id("alice", "bob") == "alice__bob"
+    assert conversation_id("bob", "alice") == "alice__bob"
+    assert conversation_id("alice", "bob") == "alice__bob"
 
 
 def test_create_user_and_list(s):
