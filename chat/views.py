@@ -45,6 +45,7 @@ LIST_CSS = """
     background: rgba(128, 128, 128, 0.15);
     border-radius: 1rem 1rem 1rem 0.25rem;
     flex: 0 1 auto;
+    margin: auto 0;
     width: fit-content;
     max-width: 75%;
     padding: 0.75rem 1rem;
