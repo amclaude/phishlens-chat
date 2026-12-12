@@ -4,11 +4,11 @@ import streamlit as st
 from chat import services
 
 
-@st.cache_data(ttl=30)
+@st.cache_data(ttl=30, show_spinner=False)
 def cached_profiles(_db):
     return _db.list_profiles()
 
 
-@st.cache_data(ttl=3)
+@st.cache_data(ttl=3, show_spinner=False)
 def cached_chats(_db, me):
     return services.list_chats(_db, me)

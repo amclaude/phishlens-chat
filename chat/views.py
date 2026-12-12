@@ -5,7 +5,7 @@ from accounts import models as accounts_models
 from chat import services, utils
 from chat.cache import cached_chats, cached_profiles
 from config import settings
-from phishing.views import get_model, show_warning
+from phishing.views import show_warning
 
 LIST_CSS = """
 <style>
@@ -65,11 +65,15 @@ def person_row(username, profiles, active, prefix):
 
 def chat_screen(db):
     me = st.session_state.user
-    with st.spinner("Loading chats..."):
-        get_model()  # cached: loads once per server process, so the first link click is fast
-        cached_profiles(db)
-        cached_chats(db, me)
+    # Draw the fixed parts first, so they show before the slower reads below.
+    st.markdown(LIST_CSS, unsafe_allow_html=True)
+    st.title("PhishLens Chat")
+    with st.sidebar:
+        who = st.empty()
+        who.markdown(f"Logged in as **{me}**")
+        query = st.text_input("Find someone", placeholder="Username, name or exact email", key="search_query")
     profiles = cached_profiles(db)
+    who.markdown(f"Logged in as **{accounts_models.label(me, profiles.get(me))}**")
     active = st.session_state.get("active_chat")
     if active is not None and active not in profiles:
         # The cache can be older than a new account, so read again before dropping the chat.
@@ -83,10 +87,7 @@ def chat_screen(db):
     if text and text.strip():
         services.send_message(db, me, active, text)
         cached_chats.clear()
-    st.markdown(LIST_CSS, unsafe_allow_html=True)
     with st.sidebar:
-        st.markdown(f"Logged in as **{accounts_models.label(me, profiles.get(me))}**")
-        query = st.text_input("Find someone", placeholder="Username, name or exact email", key="search_query")
         if len(query.strip()) >= settings.SEARCH_MIN_LENGTH:
             results = services.search_users(db, me, query)
             with st.container(key="found-list"):
@@ -102,7 +103,6 @@ def chat_screen(db):
             for username in chats:
                 person_row(username, profiles, active, "chat")
         st.button("Log out", on_click=log_out)
-    st.title("PhishLens Chat")
     if active is None:
         st.info("Pick a chat or search for someone to start chatting.")
         return

@@ -27,14 +27,13 @@ def submit(db, request):
 
 
 def login_screen(db, slot):
-    # A click only stores the request. The next run swaps the form for a spinner, then does the slow call.
+    # A click only stores the request. The next run leaves the slot empty, then does the slow call.
     request = st.session_state.pop("auth_request", None)
     error = None
     if request:
-        text = "Signing in..." if request[0] == "login" else "Creating account..."
-        st.session_state.auth_tab = "Log in" if request[0] == "login" else "Sign up"  # the spinner resets the tabs
-        with slot, st.spinner(text):
-            error = submit(db, request)
+        st.session_state.auth_tab = "Log in" if request[0] == "login" else "Sign up"  # the empty slot resets the tabs
+        slot.empty()
+        error = submit(db, request)
         if error is None:
             st.rerun()
     with slot.container():

@@ -14,6 +14,6 @@ def choose_store(secrets):
     return FirestoreStore(service_account)
 
 
-@st.cache_resource
+@st.cache_resource(show_spinner=False)
 def get_store():
     return choose_store(st.secrets)

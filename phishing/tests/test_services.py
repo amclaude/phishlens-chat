@@ -48,6 +48,52 @@ def test_shortener_scores_higher_than_google():
     assert short > google
 
 
+def test_load_model_loads_once_when_called_concurrently(monkeypatch):
+    import threading
+    import time
+
+    calls = []
+
+    def slow_load():
+        calls.append(1)
+        time.sleep(0.2)
+        return "model", {}
+
+    monkeypatch.setattr(analyzer, "_cache", {})
+    monkeypatch.setattr(analyzer, "_load_uncached", slow_load)
+    results = []
+    threads = [threading.Thread(target=lambda: results.append(analyzer.load_model())) for _ in range(5)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert len(calls) == 1
+    assert results == [("model", {})] * 5
+
+
+def test_load_failure_in_background_is_retried(monkeypatch):
+    attempts = []
+
+    def flaky_load():
+        attempts.append(1)
+        if len(attempts) == 1:
+            raise OSError("missing")
+        return "model", {}
+
+    monkeypatch.setattr(analyzer, "_cache", {})
+    monkeypatch.setattr(analyzer, "_load_uncached", flaky_load)
+    analyzer._background_load()  # must not raise
+    assert analyzer.load_model() == ("model", {})
+    assert len(attempts) == 2
+
+
+def test_start_background_load_starts_once(monkeypatch):
+    monkeypatch.setattr(analyzer, "_started", False)
+    monkeypatch.setattr(analyzer, "_background_load", lambda: None)
+    assert analyzer.start_background_load() is True
+    assert analyzer.start_background_load() is False
+
+
 def test_reasons_only_when_triggered():
     r = analyzer.analyze_url("http://185.23.44.9/verify/login.php")
     text = " ".join(r["reasons"])

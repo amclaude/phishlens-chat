@@ -169,3 +169,42 @@ def test_wrong_login_keeps_form_and_signup_input(app):
     assert [e.value for e in at.error] == ["Wrong username or password."]
     assert at.text_input(key="login_user").value == "nobody"
     assert at.text_input(key="signup_name").value == "Typed Name"
+
+
+def no_loading_text(at):
+    words = ("Loading", "Signing in", "Creating account", "Checking link", "Running")
+    texts = [m.value for m in at.markdown] + [i.value for i in at.info]
+    return not any(w in t for t in texts for w in words)
+
+
+def test_login_and_chat_show_no_loading_text(app, tmp_path, monkeypatch):
+    def boom(*args, **kwargs):
+        raise AssertionError("st.spinner must not be used")
+
+    monkeypatch.setattr(st, "spinner", boom)
+    LocalStore(tmp_path / "s.json").create_user("bob", "pass1234", "Bob B", "bob@example.com")
+    at = app.run()
+    assert no_loading_text(at)
+    at.text_input(key="login_user").input("bob")
+    at.text_input(key="login_pass").input("pass1234")
+    at.button(key="login_btn").click().run()
+    assert not at.exception
+    assert at.session_state["user"] == "bob"
+    assert no_loading_text(at)
+
+
+def test_chat_screen_does_not_call_get_model(app, tmp_path, monkeypatch):
+    from phishing import services as phishing_services
+    from phishing import views as phishing_views
+
+    calls = []
+    monkeypatch.setattr(phishing_services, "_started", True)  # no background thread in this test
+    monkeypatch.setattr(phishing_services, "load_model", lambda: calls.append(1))
+    assert not hasattr(phishing_views, "get_model")
+    at, db = signed_up(app, tmp_path, others=["bobby"])
+    db.send_message("bobby", "alice", "hi")
+    st.cache_data.clear()
+    at.run()
+    at.button(key="chat_bobby").click().run()
+    assert not at.exception
+    assert calls == []

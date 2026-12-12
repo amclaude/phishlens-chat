@@ -1,6 +1,7 @@
 """URL risk analysis with the PhishLens model. Core logic has no Streamlit dependency."""
 import json
 import sys
+import threading
 
 import joblib
 import pandas as pd
@@ -13,6 +14,9 @@ sys.path.insert(0, str(settings.ARTIFACTS_DIR))
 from phishlens_features import extract_features  # noqa: E402
 
 _cache = {}
+_lock = threading.Lock()
+_start_lock = threading.Lock()  # separate, so starting never waits for a load
+_started = False
 
 
 def _load_uncached():
@@ -23,10 +27,29 @@ def _load_uncached():
 
 
 def load_model():
-    """Load model and metadata once per process."""
-    if "m" not in _cache:
-        _cache["m"] = _load_uncached()
-    return _cache["m"]
+    """Load model and metadata once per process. Callers wait if a load is running."""
+    with _lock:
+        if "m" not in _cache:
+            _cache["m"] = _load_uncached()
+        return _cache["m"]
+
+
+def _background_load():
+    try:
+        load_model()
+    except Exception:
+        pass  # The next link click calls load_model() again and shows the error.
+
+
+def start_background_load():
+    """Start one daemon thread per process that loads the model. Never blocks the caller."""
+    global _started
+    with _start_lock:
+        if _started:
+            return False
+        _started = True
+    threading.Thread(target=_background_load, daemon=True, name="model-loader").start()
+    return True
 
 
 def normalize_url(url):

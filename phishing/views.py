@@ -6,17 +6,9 @@ from phishing import services
 LEVEL_COLOR = {"Low": "green", "Medium": "orange", "High": "red"}
 
 
-@st.cache_resource
-def get_model():
-    """Load the PhishLens model once per server process."""
-    return services.load_model()
-
-
 @st.dialog("Link check")
 def show_warning(url):
-    with st.spinner("Checking link..."):
-        get_model()
-        result = services.analyze_url(url)
+    result = services.analyze_url(url)  # waits for the background model load if it is still running
     color = LEVEL_COLOR[result["level"]]
     st.markdown(f"**Risk score: {result['score']} / 100**")
     st.progress(result["score"] / 100)

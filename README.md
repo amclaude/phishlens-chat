@@ -70,7 +70,8 @@ Never commit `.streamlit/secrets.toml`. It is in `.gitignore`.
 
 - Profiles are cached for 30 seconds. The cache clears after a signup.
 - The chat list is cached for about 3 seconds. The cache clears after you send a message.
-- The phishing model loads once at login, so the first link click is fast.
+- The phishing model loads in a background thread when the server starts. Sign in never waits for it. A link click during loading waits for that load.
+- The app shows no loading text. Slow reads run without a status message.
 - The conversation refreshes every 3 seconds and reads only the messages.
 
 ## Data model
