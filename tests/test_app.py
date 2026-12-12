@@ -146,6 +146,18 @@ def test_sidebar_order_and_human_avatars(app, tmp_path):
     assert all(m.avatar.startswith("data:image/svg+xml") for m in at.chat_message)
 
 
+def test_own_messages_are_marked_mine(app, tmp_path):
+    at, db = signed_up(app, tmp_path, others=["bob"])
+    db.send_message("bob", "alice", "hi")
+    db.send_message("alice", "bob", "hello")
+    st.cache_data.clear()
+    at.run()
+    at.button(key="chat_bob").click().run()
+    assert not at.exception
+    keys = [getattr(n, "key", None) or "" for n in at.main]
+    assert [k for k in keys if k.startswith("msg_")] == ["msg_0_theirs", "msg_1_mine"]
+
+
 def test_login_removes_login_form(app, tmp_path):
     LocalStore(tmp_path / "s.json").create_user("bob", "pass1234", "Bob B", "bob@example.com")
     at = app.run()

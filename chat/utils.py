@@ -23,6 +23,11 @@ def avatar_for(username, profile=None):
     return "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode()
 
 
+def side_for(sender, me):
+    """Return 'mine' for my own messages and 'theirs' for the other person's."""
+    return "mine" if sender == me else "theirs"
+
+
 def extract_urls(text):
     """Return URLs in order of appearance, without duplicates and trailing punctuation."""
     urls = []

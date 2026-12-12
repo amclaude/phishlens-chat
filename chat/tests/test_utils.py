@@ -50,6 +50,11 @@ def test_avatar_is_deterministic_with_uppercase_initial():
     assert ">Z</text>" in svg
 
 
+def test_side_for_marks_own_messages_mine():
+    assert links.side_for("alice", "alice") == "mine"
+    assert links.side_for("bob", "alice") == "theirs"
+
+
 def test_avatar_falls_back_to_username():
     svg = base64.b64decode(links.avatar_for("bobby", {}).split(",")[1]).decode()
     assert ">B</text>" in svg
