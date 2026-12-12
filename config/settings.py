@@ -7,6 +7,7 @@ ARTIFACTS_DIR = BASE_DIR / "phishing" / "artifacts"
 LOCAL_STORE_PATH = BASE_DIR / ".local_store.json"
 
 POLL_SECONDS = 3
+SEARCH_MIN_LENGTH = 2
 
 # No '_' or '/', so conversation ids stay unambiguous and document paths stay valid.
 USERNAME_RE = re.compile(r"[a-z0-9]{3,20}")

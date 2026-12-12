@@ -15,3 +15,13 @@ def new_message(sender, recipient, text):
         "text": text,
         "created_at": time.time(),
     }
+
+
+def partners(me, messages):
+    """Return who me has messages with, newest conversation first."""
+    latest = {}
+    for m in messages:
+        if me in (m["sender"], m["recipient"]):
+            other = m["recipient"] if m["sender"] == me else m["sender"]
+            latest[other] = max(latest.get(other, 0), m["created_at"])
+    return sorted(latest, key=latest.get, reverse=True)

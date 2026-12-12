@@ -20,31 +20,50 @@ def conversation_view(db, me, other):
                     show_warning(url)
 
 
+def open_chat(username):
+    st.session_state.active_chat = username
+    st.rerun()
+
+
 def chat_screen(db):
     me = st.session_state.user
-    others = services.list_users(db, me)
     profiles = db.list_profiles()
+    active = st.session_state.get("active_chat")
+    if active is not None and active not in profiles:
+        del st.session_state["active_chat"]
+        active = None
     with st.sidebar:
         st.markdown(f"Logged in as **{accounts_models.label(me, profiles.get(me))}**")
-        other = (
-            st.selectbox(
-                "Chat with",
-                others,
-                format_func=lambda u: accounts_models.label(u, profiles.get(u)),
-            )
-            if others
-            else None
-        )
+        st.subheader("Your chats")
+        chats = services.list_chats(db, me)
+        if not chats:
+            st.info("No chats yet. Search for someone below to start one.")
+        for username in chats:
+            if st.button(
+                accounts_models.label(username, profiles.get(username)),
+                key=f"chat_{username}",
+                type="primary" if username == active else "secondary",
+            ):
+                open_chat(username)
+        query = st.text_input("Find someone", placeholder="Username, name or exact email", key="search_query")
+        if len(query.strip()) >= settings.SEARCH_MIN_LENGTH:
+            results = services.search_users(db, me, query)
+            if not results:
+                st.caption("No users found.")
+            for username in results:
+                if st.button(accounts_models.label(username, profiles.get(username)), key=f"found_{username}"):
+                    open_chat(username)
         if st.button("Log out"):
             del st.session_state["user"]
+            st.session_state.pop("active_chat", None)
             st.rerun()
     st.title("PhishLens Chat")
-    if other is None:
-        st.info("No other users yet. Sign up a second account to start chatting.")
+    if active is None:
+        st.info("Pick a chat or search for someone to start chatting.")
         return
-    st.subheader(f"Chat with {accounts_models.label(other, profiles.get(other))}")
-    conversation_view(db, me, other)
+    st.subheader(f"Chat with {accounts_models.label(active, profiles.get(active))}")
+    conversation_view(db, me, active)
     text = st.chat_input("Type a message")
     if text and text.strip():
-        services.send_message(db, me, other, text)
+        services.send_message(db, me, active, text)
         st.rerun()

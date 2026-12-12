@@ -53,6 +53,13 @@ class LocalStore:
         """Return {username: {"name": ...}}. Never return salt, pw_hash or email."""
         return {username: {"name": u.get("name")} for username, u in self._read()["users"].items()}
 
+    def search_users(self, query, me):
+        """Return matching usernames only."""
+        return models.search(query, me, self._read()["users"].items())
+
+    def list_conversations(self, me):
+        return chat_models.partners(me, self._read()["messages"])
+
     def send_message(self, sender, recipient, text):
         with self._lock:
             data = self._read()

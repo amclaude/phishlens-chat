@@ -22,3 +22,8 @@ Django-style layout: config package plus small apps (models / services / views /
 
 - [x] P1 Name and email on user accounts: validation, unique email, both stores
 - [x] P2 Display names in the UI and name and email fields on the signup form
+
+## UI polish
+
+- [x] U1 Sidebar chat list: your chats, newest first, open chat highlighted
+- [x] U2 User search: username, name or exact email, no emails shown

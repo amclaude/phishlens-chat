@@ -48,6 +48,7 @@ def test_signup_then_link_button_opens_warning(app, tmp_path):
     at.button(key="signup_btn").click().run()
     assert not at.exception
     assert at.session_state["user"] == "alice"
+    at.button(key="chat_bob").click().run()
     link_buttons = [b for b in at.button if b.key and b.key.startswith("link_")]
     assert len(link_buttons) == 1
     link_buttons[0].click().run()
@@ -55,3 +56,44 @@ def test_signup_then_link_button_opens_warning(app, tmp_path):
     text = " ".join(m.value for m in at.markdown)
     assert "Risk score" in text
     assert "IP address" in text
+
+
+def signed_up(app, tmp_path, others=()):
+    db = LocalStore(tmp_path / "s.json")
+    for username in others:
+        db.create_user(username, "pass1234", username.title() + " X", f"{username}@example.com")
+    at = app.run()
+    at.text_input(key="signup_name").input("Alice A")
+    at.text_input(key="signup_email").input("alice@example.com")
+    at.text_input(key="signup_user").input("alice")
+    at.text_input(key="signup_pass").input("pass1234")
+    at.button(key="signup_btn").click().run()
+    assert not at.exception
+    return at, db
+
+
+def test_no_chats_shows_info(app, tmp_path):
+    at, _ = signed_up(app, tmp_path)
+    assert "No chats yet. Search for someone below to start one." in [i.value for i in at.info]
+    assert "Pick a chat or search for someone to start chatting." in [i.value for i in at.info]
+
+
+def test_search_click_opens_chat_and_message_adds_to_list(app, tmp_path):
+    at, db = signed_up(app, tmp_path, others=["bobby"])
+    at.text_input(key="search_query").input("bobby").run()
+    at.button(key="found_bobby").click().run()
+    assert not at.exception
+    assert at.session_state["active_chat"] == "bobby"
+    assert any("Chat with" in s.value for s in at.subheader)
+    at.chat_input[0].set_value("hello").run()
+    assert not at.exception
+    assert [m["text"] for m in db.get_conversation("alice", "bobby")] == ["hello"]
+    assert at.button(key="chat_bobby").proto.type == "primary"
+
+
+def test_search_does_not_show_email(app, tmp_path):
+    at, _ = signed_up(app, tmp_path, others=["bobby"])
+    at.text_input(key="search_query").input("bobby@example.com").run()
+    assert not at.exception
+    shown = [b.label for b in at.button if b.key == "found_bobby"]
+    assert shown and all("@example.com" not in label for label in shown)

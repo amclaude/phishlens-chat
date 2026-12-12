@@ -50,6 +50,27 @@ class FirestoreStore:
         """Return {username: {"name": ...}}. Never return salt, pw_hash or email."""
         return {doc.id: {"name": (doc.to_dict() or {}).get("name")} for doc in self.db.collection("users").stream()}
 
+    def search_users(self, query, me):
+        """Return matching usernames only."""
+        # LIMIT: scans every user, fine for a demo
+        users = ((doc.id, doc.to_dict() or {}) for doc in self.db.collection("users").stream())
+        return models.search(query, me, users)
+
+    def list_conversations(self, me):
+        from google.cloud.firestore_v1.base_query import FieldFilter
+
+        # Two single-field queries, so no composite index is needed.
+        # LIMIT: reads all of my messages, store a chat list per user if it grows
+        messages = self.db.collection("messages")
+        return chat_models.partners(
+            me,
+            (
+                doc.to_dict()
+                for field in ("sender", "recipient")
+                for doc in messages.where(filter=FieldFilter(field, "==", me)).stream()
+            ),
+        )
+
     def send_message(self, sender, recipient, text):
         self.db.collection("messages").add(chat_models.new_message(sender, recipient, text))
 

@@ -1,4 +1,5 @@
 """Chat actions. No Streamlit dependency."""
+from config import settings
 
 
 def send_message(db, sender, recipient, text):
@@ -13,6 +14,14 @@ def get_conversation(db, a, b):
     return db.get_conversation(a, b)
 
 
-def list_users(db, me):
-    """Return the other users, sorted."""
-    return [u for u in db.list_users() if u != me]
+def list_chats(db, me):
+    """Return the usernames I have messages with, newest conversation first."""
+    return db.list_conversations(me)
+
+
+def search_users(db, me, query):
+    """Return usernames that match the query. Empty for a short query."""
+    query = query.strip()
+    if len(query) < settings.SEARCH_MIN_LENGTH:
+        return []
+    return db.search_users(query, me)

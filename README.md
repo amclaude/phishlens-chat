@@ -10,7 +10,7 @@ This is a showcase of integration for a class defense. It is not a product.
 1. `app.py` sets up the page and picks the login screen or the chat screen.
 2. `chat/utils.py` finds URLs in message text with a regex.
 3. `phishing/services.py` loads the model from `phishing/artifacts/` once and scores a URL. It never fetches the URL.
-4. `core/backends/` has two backends with one interface (`create_user`, `verify_user`, `list_users`, `send_message`, `get_conversation`): `FirestoreStore` and `LocalStore`. `core/db.py` picks one.
+4. `core/backends/` has two backends with one interface (`create_user`, `verify_user`, `list_users`, `list_profiles`, `search_users`, `list_conversations`, `send_message`, `get_conversation`): `FirestoreStore` and `LocalStore`. `core/db.py` picks one.
 5. `accounts/services.py` hashes passwords with `hashlib.scrypt` and a random salt.
 
 ## Project structure
@@ -57,6 +57,12 @@ Without secrets, the app uses a local file `.local_store.json`. The sidebar and 
 5. Run `streamlit run app.py`.
 
 Never commit `.streamlit/secrets.toml`. It is in `.gitignore`.
+
+## Using the chat
+
+- The sidebar shows **Your chats**, newest conversation first. Click a name to open it.
+- **Find someone** searches by username, name or exact email. Type at least 2 characters.
+- Email search is exact-match only, and the app never shows emails.
 
 ## Data model
 
