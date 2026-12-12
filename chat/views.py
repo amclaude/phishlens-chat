@@ -26,13 +26,15 @@ LIST_CSS = """
     color: inherit;
     font-weight: 600;
 }
-[class*="st-key-msg_"] [data-testid="stChatMessage"] {
+[class*="st-key-msg_"][class*="_mine"],
+[class*="st-key-msg_"][class*="_theirs"] [data-testid="stChatMessage"] {
     background: rgba(128, 128, 128, 0.12);
     border-radius: 0.75rem;
     max-width: 75%;
 }
-[class*="st-key-msg_"][class*="_mine"] [data-testid="stChatMessage"] {
-    flex-direction: row-reverse;
+[class*="st-key-msg_"][class*="_mine"] {
+    width: fit-content;
+    padding: 1rem;
     margin-left: auto;
     text-align: right;
 }
@@ -51,17 +53,23 @@ LIST_CSS = """
 """
 
 
+def show_message(text, i):
+    st.write(text)
+    for j, url in enumerate(utils.extract_urls(text)):
+        if st.button(f"\U0001F517 {utils.shorten_url(url)}", key=f"link_{i}_{j}"):
+            show_warning(url)
+
+
 @st.fragment(run_every=settings.POLL_SECONDS)
 def conversation_view(db, me, other, profiles):
     for i, msg in enumerate(services.get_conversation(db, me, other)):
         sender = msg["sender"]
         with st.container(key=f"msg_{i}_{utils.side_for(sender, me)}"):
-            with st.chat_message(sender, avatar=utils.avatar_for(sender, profiles.get(sender))):
-                st.caption(accounts_models.label(sender, profiles.get(sender)))
-                st.write(msg["text"])
-                for j, url in enumerate(utils.extract_urls(msg["text"])):
-                    if st.button(f"\U0001F517 {utils.shorten_url(url)}", key=f"link_{i}_{j}"):
-                        show_warning(url)
+            if sender == me:
+                show_message(msg["text"], i)
+            else:
+                with st.chat_message(sender, avatar=utils.avatar_for(sender, profiles.get(sender))):
+                    show_message(msg["text"], i)
 
 
 def open_chat(me, username):

@@ -65,8 +65,8 @@ Never commit `.streamlit/secrets.toml`. It is in `.gitignore`.
 - The sidebar shows who is logged in, then **Find someone**, then **Your chats**, then Log out.
 - **Find someone** searches by username, name or exact email. Type at least 2 characters. Results use the same list rows as chats.
 - **Your chats** lists the newest conversation first. Click a row to open it. The open chat is highlighted.
-- Everyone in a conversation gets a round initials avatar. The colour comes from the username.
-- Your messages appear on the right. The other person's messages appear on the left.
+- The other person's messages show a round initials avatar on the left. The colour comes from the username. Names are not shown in bubbles.
+- Your messages appear on the right as a plain bubble with no avatar and no name.
 - Email search is exact-match only, and the app never shows emails.
 
 ### Performance notes

@@ -194,8 +194,25 @@ def test_sidebar_order_and_human_avatars(app, tmp_path):
     search = next(i for i, n in enumerate(nodes) if n.type == "text_input")
     heading = next(i for i, n in enumerate(nodes) if n.type == "subheader" and n.value == "Your chats")
     assert search < heading
-    assert [m.name for m in at.chat_message] == ["list", "alice"]
+    # Only the other person's message has an avatar bubble.
+    assert [m.name for m in at.chat_message] == ["list"]
     assert all(m.avatar.startswith("data:image/svg+xml") for m in at.chat_message)
+
+
+def test_bubbles_hide_names_and_own_avatar(app, tmp_path):
+    at, db = signed_up(app, tmp_path, others=["bob"])
+    db.send_message("bob", "alice", "hi")
+    db.send_message("alice", "bob", "hello")
+    st.cache_data.clear()
+    at.run()
+    at.button(key="chat_bob").click().run()
+    assert not at.exception
+    assert [[t.value for t in m.markdown] for m in at.chat_message] == [["hi"]]
+    assert at.chat_message[0].avatar.startswith("data:image/svg+xml")
+    assert "hello" in [t.value for t in at.main.markdown]
+    # The only captions on the page are outside the bubbles.
+    assert not at.chat_message[0].caption
+    assert not any(name in c.value for c in at.main.caption for name in ("alice", "bob", "Bob", "Alice"))
 
 
 def test_own_messages_are_marked_mine(app, tmp_path):
