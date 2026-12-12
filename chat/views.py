@@ -26,20 +26,29 @@ LIST_CSS = """
     color: inherit;
     font-weight: 600;
 }
-[class*="st-key-msg_"][class*="_mine"],
-[class*="st-key-msg_"][class*="_theirs"] [data-testid="stChatMessage"] {
-    background: rgba(128, 128, 128, 0.12);
-    border-radius: 0.75rem;
-    max-width: 75%;
-}
 [class*="st-key-msg_"][class*="_mine"] {
+    background: rgba(255, 75, 75, 0.15);
+    border-radius: 1rem 1rem 0.25rem 1rem;
     width: fit-content;
-    padding: 1rem;
+    max-width: 75%;
+    padding: 0.75rem 1rem;
     margin-left: auto;
     text-align: right;
+    color: inherit;
 }
 [class*="st-key-msg_"][class*="_theirs"] [data-testid="stChatMessage"] {
+    background: transparent;
+    padding: 0;
     margin-right: auto;
+}
+[class*="st-key-msg_"][class*="_theirs"] [data-testid="stChatMessageContent"] {
+    background: rgba(128, 128, 128, 0.15);
+    border-radius: 1rem 1rem 1rem 0.25rem;
+    flex: 0 1 auto;
+    width: fit-content;
+    max-width: 75%;
+    padding: 0.75rem 1rem;
+    color: inherit;
 }
 [class*="st-key-msg_"][class*="_mine"] [class*="st-key-link_"] {
     align-self: flex-end;

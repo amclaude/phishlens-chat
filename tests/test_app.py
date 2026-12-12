@@ -227,6 +227,16 @@ def test_own_messages_are_marked_mine(app, tmp_path):
     assert [k for k in keys if k.startswith("msg_")] == ["msg_0_theirs", "msg_1_mine"]
 
 
+def test_their_bubble_css_leaves_avatar_outside():
+    from chat.views import LIST_CSS
+
+    content_rule = LIST_CSS.split('[data-testid="stChatMessageContent"] {')[1].split("}")[0]
+    wrapper_rule = LIST_CSS.split('_theirs"] [data-testid="stChatMessage"] {')[1].split("}")[0]
+    assert "rgba(128, 128, 128" in content_rule
+    assert "background: transparent" in wrapper_rule
+    assert "rgba(" not in wrapper_rule
+
+
 def test_login_removes_login_form(app, tmp_path):
     LocalStore(tmp_path / "s.json").create_user("bob", "pass1234", "Bob B", "bob@example.com")
     at = app.run()
