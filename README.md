@@ -60,9 +60,18 @@ Never commit `.streamlit/secrets.toml`. It is in `.gitignore`.
 
 ## Using the chat
 
-- The sidebar shows **Your chats**, newest conversation first. Click a name to open it.
-- **Find someone** searches by username, name or exact email. Type at least 2 characters.
+- The sidebar shows who is logged in, then **Find someone**, then **Your chats**, then Log out.
+- **Find someone** searches by username, name or exact email. Type at least 2 characters. Results use the same list rows as chats.
+- **Your chats** lists the newest conversation first. Click a row to open it. The open chat is highlighted.
+- Everyone in a conversation gets a round initials avatar. The colour comes from the username.
 - Email search is exact-match only, and the app never shows emails.
+
+### Performance notes
+
+- Profiles are cached for 30 seconds. The cache clears after a signup.
+- The chat list is cached for about 3 seconds. The cache clears after you send a message.
+- The phishing model loads once at login, so the first link click is fast.
+- The conversation refreshes every 3 seconds and reads only the messages.
 
 ## Data model
 

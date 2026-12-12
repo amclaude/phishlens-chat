@@ -14,8 +14,9 @@ def get_model():
 
 @st.dialog("Link check")
 def show_warning(url):
-    get_model()
-    result = services.analyze_url(url)
+    with st.spinner("Checking link..."):
+        get_model()
+        result = services.analyze_url(url)
     color = LEVEL_COLOR[result["level"]]
     st.markdown(f"**Risk score: {result['score']} / 100**")
     st.progress(result["score"] / 100)

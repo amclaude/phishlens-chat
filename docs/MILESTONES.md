@@ -27,3 +27,8 @@ Django-style layout: config package plus small apps (models / services / views /
 
 - [x] U1 Sidebar chat list: your chats, newest first, open chat highlighted
 - [x] U2 User search: username, name or exact email, no emails shown
+
+## UI polish 2
+
+- [x] U3 Speed: cached profiles and chats, one rerun per click, model preloaded, call-count test
+- [x] U4 List layout and avatars: search above chats, tertiary list rows, initials avatars for everyone

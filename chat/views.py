@@ -3,17 +3,39 @@ import streamlit as st
 
 from accounts import models as accounts_models
 from chat import services, utils
+from chat.cache import cached_chats, cached_profiles
 from config import settings
-from phishing.views import show_warning
+from phishing.views import get_model, show_warning
+
+LIST_CSS = """
+<style>
+.st-key-chat-list button, .st-key-found-list button {
+    justify-content: flex-start;
+    text-align: left;
+    border: none;
+}
+.st-key-chat-list button div, .st-key-found-list button div {
+    justify-content: flex-start;
+}
+.st-key-chat-list button p, .st-key-found-list button p {
+    text-align: left;
+}
+.st-key-chat-list button[data-testid="stBaseButton-primary"],
+.st-key-found-list button[data-testid="stBaseButton-primary"] {
+    background: rgba(128, 128, 128, 0.22);
+    color: inherit;
+    font-weight: 600;
+}
+</style>
+"""
 
 
 @st.fragment(run_every=settings.POLL_SECONDS)
-def conversation_view(db, me, other):
-    profiles = db.list_profiles()
+def conversation_view(db, me, other, profiles):
     for i, msg in enumerate(services.get_conversation(db, me, other)):
-        role = "user" if msg["sender"] == me else "assistant"
-        with st.chat_message(role):
-            st.caption(accounts_models.label(msg["sender"], profiles.get(msg["sender"])))
+        sender = msg["sender"]
+        with st.chat_message(sender, avatar=utils.avatar_for(sender, profiles.get(sender))):
+            st.caption(accounts_models.label(sender, profiles.get(sender)))
             st.write(msg["text"])
             for j, url in enumerate(utils.extract_urls(msg["text"])):
                 if st.button(f"\U0001F517 {utils.shorten_url(url)}", key=f"link_{i}_{j}"):
@@ -22,48 +44,64 @@ def conversation_view(db, me, other):
 
 def open_chat(username):
     st.session_state.active_chat = username
-    st.rerun()
+
+
+def log_out():
+    del st.session_state["user"]
+    st.session_state.pop("active_chat", None)
+
+
+def person_row(username, profiles, active, prefix):
+    st.button(
+        accounts_models.label(username, profiles.get(username)),
+        key=f"{prefix}_{username}",
+        icon=":material/person:",
+        type="primary" if username == active else "tertiary",
+        width="stretch",
+        on_click=open_chat,
+        args=(username,),
+    )
 
 
 def chat_screen(db):
     me = st.session_state.user
-    profiles = db.list_profiles()
+    get_model()  # cached: loads once per server process, so the first link click is fast
+    profiles = cached_profiles(db)
     active = st.session_state.get("active_chat")
+    if active is not None and active not in profiles:
+        # The cache can be older than a new account, so read again before dropping the chat.
+        cached_profiles.clear()
+        profiles = cached_profiles(db)
     if active is not None and active not in profiles:
         del st.session_state["active_chat"]
         active = None
+    # Read the message box first, so the sidebar list below already sees a new chat.
+    text = st.chat_input("Type a message") if active is not None else None
+    if text and text.strip():
+        services.send_message(db, me, active, text)
+        cached_chats.clear()
+    st.markdown(LIST_CSS, unsafe_allow_html=True)
     with st.sidebar:
         st.markdown(f"Logged in as **{accounts_models.label(me, profiles.get(me))}**")
-        st.subheader("Your chats")
-        chats = services.list_chats(db, me)
-        if not chats:
-            st.info("No chats yet. Search for someone below to start one.")
-        for username in chats:
-            if st.button(
-                accounts_models.label(username, profiles.get(username)),
-                key=f"chat_{username}",
-                type="primary" if username == active else "secondary",
-            ):
-                open_chat(username)
         query = st.text_input("Find someone", placeholder="Username, name or exact email", key="search_query")
         if len(query.strip()) >= settings.SEARCH_MIN_LENGTH:
             results = services.search_users(db, me, query)
-            if not results:
-                st.caption("No users found.")
-            for username in results:
-                if st.button(accounts_models.label(username, profiles.get(username)), key=f"found_{username}"):
-                    open_chat(username)
-        if st.button("Log out"):
-            del st.session_state["user"]
-            st.session_state.pop("active_chat", None)
-            st.rerun()
+            with st.container(key="found-list"):
+                if not results:
+                    st.caption("No users found.")
+                for username in results:
+                    person_row(username, profiles, active, "found")
+        st.subheader("Your chats")
+        chats = cached_chats(db, me)
+        if not chats:
+            st.info("No chats yet. Search for someone above to start one.")
+        with st.container(key="chat-list"):
+            for username in chats:
+                person_row(username, profiles, active, "chat")
+        st.button("Log out", on_click=log_out)
     st.title("PhishLens Chat")
     if active is None:
         st.info("Pick a chat or search for someone to start chatting.")
         return
     st.subheader(f"Chat with {accounts_models.label(active, profiles.get(active))}")
-    conversation_view(db, me, active)
-    text = st.chat_input("Type a message")
-    if text and text.strip():
-        services.send_message(db, me, active, text)
-        st.rerun()
+    conversation_view(db, me, active, profiles)

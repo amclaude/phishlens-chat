@@ -2,6 +2,7 @@
 import streamlit as st
 
 from accounts import services
+from chat.cache import cached_profiles
 
 
 def login_screen(db):
@@ -29,6 +30,7 @@ def login_screen(db):
                 st.error(str(err))
             else:
                 if user:
+                    cached_profiles.clear()
                     st.session_state.user = user
                     st.rerun()
                 else:

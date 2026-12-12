@@ -1,5 +1,7 @@
 
 
+import base64
+
 from chat import utils as links
 
 
@@ -38,3 +40,16 @@ def test_shorten_url():
     short = links.shorten_url(long, limit=30)
     assert len(short) == 30
     assert short.endswith("...")
+
+
+def test_avatar_is_deterministic_with_uppercase_initial():
+    first = links.avatar_for("alice", {"name": "zed"})
+    assert first == links.avatar_for("alice", {"name": "zed"})
+    assert first.startswith("data:image/svg+xml;base64,")
+    svg = base64.b64decode(first.split(",")[1]).decode()
+    assert ">Z</text>" in svg
+
+
+def test_avatar_falls_back_to_username():
+    svg = base64.b64decode(links.avatar_for("bobby", {}).split(",")[1]).decode()
+    assert ">B</text>" in svg

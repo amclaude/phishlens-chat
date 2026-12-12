@@ -16,8 +16,10 @@ def app(tmp_path, monkeypatch):
     # Always use LocalStore, whatever secrets exist on this machine.
     monkeypatch.setattr(core_db, "choose_store", lambda secrets: LocalStore(tmp_path / "s.json"))
     st.cache_resource.clear()
+    st.cache_data.clear()
     yield AppTest.from_file(str(ROOT / "app.py"), default_timeout=60)
     st.cache_resource.clear()
+    st.cache_data.clear()
 
 
 def test_starts_on_login_screen(app):
@@ -74,7 +76,7 @@ def signed_up(app, tmp_path, others=()):
 
 def test_no_chats_shows_info(app, tmp_path):
     at, _ = signed_up(app, tmp_path)
-    assert "No chats yet. Search for someone below to start one." in [i.value for i in at.info]
+    assert "No chats yet. Search for someone above to start one." in [i.value for i in at.info]
     assert "Pick a chat or search for someone to start chatting." in [i.value for i in at.info]
 
 
@@ -97,3 +99,48 @@ def test_search_does_not_show_email(app, tmp_path):
     assert not at.exception
     shown = [b.label for b in at.button if b.key == "found_bobby"]
     assert shown and all("@example.com" not in label for label in shown)
+
+
+class CountingStore:
+    """Wrap a store and count list_profiles calls."""
+
+    def __init__(self, store):
+        self.store = store
+        self.profile_reads = 0
+
+    def __getattr__(self, name):
+        return getattr(self.store, name)
+
+    def list_profiles(self):
+        self.profile_reads += 1
+        return self.store.list_profiles()
+
+
+def test_profiles_read_at_most_once_per_rerun(app, tmp_path, monkeypatch):
+    proxy = CountingStore(LocalStore(tmp_path / "s.json"))
+    monkeypatch.setattr(core_db, "choose_store", lambda secrets: proxy)
+    at, db = signed_up(app, tmp_path, others=["bobby"])
+    db.send_message("bobby", "alice", "hi")
+    st.cache_data.clear()
+    proxy.profile_reads = 0
+    at.run()
+    at.button(key="chat_bobby").click().run()
+    assert not at.exception
+    assert proxy.profile_reads <= 1
+
+
+def test_sidebar_order_and_human_avatars(app, tmp_path):
+    # "list" is a valid username, so it must not clash with the list containers.
+    at, db = signed_up(app, tmp_path, others=["list"])
+    db.send_message("list", "alice", "hi")
+    db.send_message("alice", "list", "hello")
+    st.cache_data.clear()
+    at.run()
+    at.button(key="chat_list").click().run()
+    assert not at.exception
+    nodes = list(at.sidebar)
+    search = next(i for i, n in enumerate(nodes) if n.type == "text_input")
+    heading = next(i for i, n in enumerate(nodes) if n.type == "subheader" and n.value == "Your chats")
+    assert search < heading
+    assert [m.name for m in at.chat_message] == ["list", "alice"]
+    assert all(m.avatar.startswith("data:image/svg+xml") for m in at.chat_message)

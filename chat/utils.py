@@ -1,8 +1,26 @@
-"""Find URLs in message text. No Streamlit dependency."""
+"""Find URLs in message text and build avatars. No Streamlit dependency."""
+import base64
+import hashlib
+import html
 import re
 
 URL_RE = re.compile(r"(?:https?://|www\.)[^\s<>\"']+", re.IGNORECASE)
 TRAILING = ".,;:!?)]}"
+AVATAR_COLORS = ["#1f77b4", "#d62728", "#2ca02c", "#9467bd", "#e07b00", "#17848f", "#c2185b", "#5d4037"]
+
+
+def avatar_for(username, profile=None):
+    """Return an initials avatar as an SVG data URI. Same user gives the same colour."""
+    name = (profile or {}).get("name") or username
+    initial = html.escape(name.strip()[:1].upper() or "?")
+    color = AVATAR_COLORS[int(hashlib.sha256(username.encode()).hexdigest(), 16) % len(AVATAR_COLORS)]
+    svg = (
+        '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64">'
+        f'<rect width="64" height="64" rx="32" fill="{color}"/>'
+        '<text x="32" y="32" font-family="Arial,sans-serif" font-size="30" fill="white" '
+        f'text-anchor="middle" dominant-baseline="central">{initial}</text></svg>'
+    )
+    return "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode()
 
 
 def extract_urls(text):
