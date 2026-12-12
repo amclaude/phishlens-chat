@@ -144,3 +144,28 @@ def test_sidebar_order_and_human_avatars(app, tmp_path):
     assert search < heading
     assert [m.name for m in at.chat_message] == ["list", "alice"]
     assert all(m.avatar.startswith("data:image/svg+xml") for m in at.chat_message)
+
+
+def test_login_removes_login_form(app, tmp_path):
+    LocalStore(tmp_path / "s.json").create_user("bob", "pass1234", "Bob B", "bob@example.com")
+    at = app.run()
+    at.text_input(key="login_user").input("bob")
+    at.text_input(key="login_pass").input("pass1234")
+    at.button(key="login_btn").click().run()
+    assert not at.exception
+    assert at.session_state["user"] == "bob"
+    keys = {t.key for t in at.text_input}
+    assert "login_user" not in keys
+    assert "signup_user" not in keys
+
+
+def test_wrong_login_keeps_form_and_signup_input(app):
+    at = app.run()
+    at.text_input(key="signup_name").input("Typed Name")
+    at.text_input(key="login_user").input("nobody")
+    at.text_input(key="login_pass").input("wrong")
+    at.button(key="login_btn").click().run()
+    assert "user" not in at.session_state
+    assert [e.value for e in at.error] == ["Wrong username or password."]
+    assert at.text_input(key="login_user").value == "nobody"
+    assert at.text_input(key="signup_name").value == "Typed Name"

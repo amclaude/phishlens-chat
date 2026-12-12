@@ -65,7 +65,10 @@ def person_row(username, profiles, active, prefix):
 
 def chat_screen(db):
     me = st.session_state.user
-    get_model()  # cached: loads once per server process, so the first link click is fast
+    with st.spinner("Loading chats..."):
+        get_model()  # cached: loads once per server process, so the first link click is fast
+        cached_profiles(db)
+        cached_chats(db, me)
     profiles = cached_profiles(db)
     active = st.session_state.get("active_chat")
     if active is not None and active not in profiles:
