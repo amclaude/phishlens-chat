@@ -2,7 +2,7 @@
 import streamlit as st
 
 from accounts import models as accounts_models
-from chat import services, utils
+from chat import models, services, utils
 from chat.cache import cached_chats, cached_profiles
 from config import settings
 from phishing.views import show_warning
@@ -64,16 +64,18 @@ def conversation_view(db, me, other, profiles):
                         show_warning(url)
 
 
-def open_chat(username):
+def open_chat(me, username):
     st.session_state.active_chat = username
+    st.query_params["chat"] = models.chat_uuid(me, username)
 
 
 def log_out():
     del st.session_state["user"]
     st.session_state.pop("active_chat", None)
+    st.query_params.clear()
 
 
-def person_row(username, profiles, active, prefix):
+def person_row(me, username, profiles, active, prefix):
     st.button(
         accounts_models.label(username, profiles.get(username)),
         key=f"{prefix}_{username}",
@@ -81,7 +83,7 @@ def person_row(username, profiles, active, prefix):
         type="primary" if username == active else "tertiary",
         width="stretch",
         on_click=open_chat,
-        args=(username,),
+        args=(me, username),
     )
 
 
@@ -89,13 +91,26 @@ def chat_screen(db):
     me = st.session_state.user
     # Draw the fixed parts first, so they show before the slower reads below.
     st.markdown(LIST_CSS, unsafe_allow_html=True)
-    st.title("PhishLens Chat")
     with st.sidebar:
         who = st.empty()
         who.markdown(f"Logged in as **{me}**")
         query = st.text_input("Find someone", placeholder="Username, name or exact email", key="search_query")
     profiles = cached_profiles(db)
     who.markdown(f"Logged in as **{accounts_models.label(me, profiles.get(me))}**")
+    wanted = st.query_params.get("chat")
+    if wanted is not None:
+        # Clicks set the URL and active_chat together, so the URL is never stale here.
+        partner = models.partner_for_uuid(wanted, me, profiles)
+        if partner is None:
+            # The cache can be older than a new account, so read again before rejecting the link.
+            cached_profiles.clear()
+            profiles = cached_profiles(db)
+            partner = models.partner_for_uuid(wanted, me, profiles)
+        if partner is None:
+            del st.query_params["chat"]
+            st.session_state.pop("active_chat", None)
+        else:
+            st.session_state.active_chat = partner
     active = st.session_state.get("active_chat")
     if active is not None and active not in profiles:
         # The cache can be older than a new account, so read again before dropping the chat.
@@ -103,6 +118,7 @@ def chat_screen(db):
         profiles = cached_profiles(db)
     if active is not None and active not in profiles:
         del st.session_state["active_chat"]
+        st.query_params.pop("chat", None)
         active = None
     # Read the message box first, so the sidebar list below already sees a new chat.
     text = st.chat_input("Type a message") if active is not None else None
@@ -116,14 +132,14 @@ def chat_screen(db):
                 if not results:
                     st.caption("No users found.")
                 for username in results:
-                    person_row(username, profiles, active, "found")
+                    person_row(me, username, profiles, active, "found")
         st.subheader("Your chats")
         chats = cached_chats(db, me)
         if not chats:
             st.info("No chats yet. Search for someone above to start one.")
         with st.container(key="chat-list"):
             for username in chats:
-                person_row(username, profiles, active, "chat")
+                person_row(me, username, profiles, active, "chat")
         st.button("Log out", on_click=log_out)
     if active is None:
         st.info("Pick a chat or search for someone to start chatting.")

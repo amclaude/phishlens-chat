@@ -1,5 +1,6 @@
 """All project constants in one place, like Django settings.py."""
 import re
+import uuid
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -8,6 +9,9 @@ LOCAL_STORE_PATH = BASE_DIR / ".local_store.json"
 
 POLL_SECONDS = 3
 SEARCH_MIN_LENGTH = 2
+
+# Fixed namespace for chat URL ids. Never change it, or old chat links stop working.
+CHAT_URL_NAMESPACE = uuid.UUID("6f1c2f0e-5b7a-4c8e-9d3a-2b1f0a7e4c55")
 
 # No '_' or '/', so conversation ids stay unambiguous and document paths stay valid.
 USERNAME_RE = re.compile(r"[a-z0-9]{3,20}")

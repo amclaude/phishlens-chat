@@ -5,6 +5,8 @@ When a user clicks a link in a message, a pop-up shows a risk score and warns ab
 
 This is a showcase of integration for a class defense. It is not a product.
 
+Each chat has its own URL, `?chat=<uuid>`. A reload still asks for login, then opens that chat.
+
 ## Architecture
 
 1. `app.py` sets up the page and picks the login screen or the chat screen.

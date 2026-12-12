@@ -5,6 +5,8 @@ import pytest
 import streamlit as st
 from streamlit.testing.v1 import AppTest
 
+from chat import models
+
 from core import db as core_db
 from core.backends.local import LocalStore
 
@@ -91,6 +93,56 @@ def test_search_click_opens_chat_and_message_adds_to_list(app, tmp_path):
     assert not at.exception
     assert [m["text"] for m in db.get_conversation("alice", "bobby")] == ["hello"]
     assert at.button(key="chat_bobby").proto.type == "primary"
+
+
+def test_chat_screen_has_no_title(app, tmp_path):
+    at, _ = signed_up(app, tmp_path)
+    assert [t.value for t in at.title] == []
+
+
+def test_click_sets_chat_query_param(app, tmp_path):
+    at, _ = signed_up(app, tmp_path, others=["bobby"])
+    at.text_input(key="search_query").input("bobby").run()
+    at.button(key="found_bobby").click().run()
+    assert not at.exception
+    assert at.query_params["chat"] == models.chat_uuid("alice", "bobby")
+
+
+def test_url_chat_opens_after_login(app, tmp_path):
+    db = LocalStore(tmp_path / "s.json")
+    db.create_user("bobby", "pass1234", "Bobby X", "bobby@example.com")
+    db.create_user("alice", "pass1234", "Alice A", "alice@example.com")
+    app.query_params["chat"] = models.chat_uuid("alice", "bobby")
+    at = app.run()
+    at.text_input(key="login_user").input("alice")
+    at.text_input(key="login_pass").input("pass1234")
+    at.button(key="login_btn").click().run()
+    assert not at.exception
+    assert at.session_state["active_chat"] == "bobby"
+    assert any("Chat with" in s.value for s in at.subheader)
+
+
+def test_bad_chat_value_is_cleared(app, tmp_path):
+    db = LocalStore(tmp_path / "s.json")
+    db.create_user("alice", "pass1234", "Alice A", "alice@example.com")
+    app.query_params["chat"] = "not-a-uuid"
+    at = app.run()
+    at.text_input(key="login_user").input("alice")
+    at.text_input(key="login_pass").input("pass1234")
+    at.button(key="login_btn").click().run()
+    assert not at.exception
+    assert "chat" not in at.query_params
+    assert "Pick a chat or search for someone to start chatting." in [i.value for i in at.info]
+
+
+def test_logout_clears_chat_query_param(app, tmp_path):
+    at, _ = signed_up(app, tmp_path, others=["bobby"])
+    at.text_input(key="search_query").input("bobby").run()
+    at.button(key="found_bobby").click().run()
+    assert "chat" in at.query_params
+    next(b for b in at.button if b.label == "Log out").click().run()
+    assert not at.exception
+    assert "chat" not in at.query_params
 
 
 def test_search_does_not_show_email(app, tmp_path):
