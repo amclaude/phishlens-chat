@@ -62,7 +62,7 @@ def test_url_with_backtick_stays_in_code_span():
     assert not BARE_URL.search(without_code(out))
 
 
-def test_message_links_are_not_clickable_but_button_works(app, tmp_path):
+def test_message_urls_never_reach_markdown(app, tmp_path):
     db = LocalStore(tmp_path / "s.json")
     db.create_user("bob", "pass1234", "Bob B", "bob@example.com")
     db.send_message(
@@ -82,8 +82,4 @@ def test_message_links_are_not_clickable_but_button_works(app, tmp_path):
         text = without_code(m.value)
         assert not BARE_URL.search(text), m.value
         assert "](" not in text, m.value
-    link_buttons = [b for b in at.button if b.key and b.key.startswith("link_")]
-    assert len(link_buttons) == 3
-    link_buttons[0].click().run()
-    assert not at.exception
-    assert "Risk score" in " ".join(m.value for m in at.markdown)
+    assert not [b for b in at.button if b.key and b.key.startswith("link_")]

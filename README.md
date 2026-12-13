@@ -1,7 +1,7 @@
 # PhishLens Chat
 
 A small Streamlit messaging demo. It shows where the PhishLens phishing-URL model can be used.
-When a user clicks a link in a message, a pop-up shows a risk score and warns about phishing.
+When a user clicks a suspicious link in a message, a pop-up shows a risk score and warns about phishing. Links rated Low open directly, with no pop-up.
 
 This is a showcase for a class defense. It is not a product.
 
@@ -61,8 +61,9 @@ The model files are in `phishing/artifacts/`: `phishlens_model.joblib`, `phishle
 - Search for people by username, name or exact email. Type at least 2 characters.
 - Send and read messages. The open conversation refreshes every 3 seconds.
 - Each chat has its own URL, `?chat=<uuid>`. A reload asks for login, then opens that chat.
-- Links in messages show as buttons. Every click goes through the model first.
-- Links in the message text are not clickable. The checked link button is the only way to open them.
+- Links in the message text are clickable. Under the text, each unique link also gets a preview card with the host, a short path and a risk badge. The model scores each link. It never fetches the link.
+- A Low link (badge "Looks safe") opens directly in a new tab, with no pop-up. A phishing link that the model rates Low will therefore open without a warning.
+- A Medium or High link (badge "Suspicious" or "Likely phishing") has no address in the page. Clicking it opens the pop-up. The same rule applies if scoring fails.
 - The pop-up shows a score from 0 to 100, a progress bar, a risk level (Low, Medium, High), the URL and plain reasons.
 - The user can choose "Go back" or "Open anyway". If a link has no scheme, the app adds `http://`.
 - The other person's messages show a round initials avatar on the left, outside a grey bubble. Your messages show on the right in a tinted bubble.
@@ -84,7 +85,7 @@ These links are made up. Paste them into a message to try the pop-up.
 
 - Profiles are cached for 30 seconds. The cache clears after a signup.
 - The chat list is cached for about 3 seconds. The cache clears after you send a message.
-- The phishing model loads in a background thread when the server starts. Sign in never waits for it. A link click during loading waits for that load.
+- The phishing model loads in a background thread when the server starts. Sign in never waits for it. A chat with links waits for that load, because each link is scored before it shows.
 - The app shows no loading text.
 - The conversation refresh reads only the messages.
 

@@ -2,9 +2,11 @@
 import streamlit as st
 
 from accounts import models as accounts_models
-from chat import models, services, utils
+from chat import links, models, services, utils
 from chat.cache import cached_chats, cached_profiles
+from chat.message_ui import message_body
 from config import settings
+from phishing import services as phishing_services
 from phishing.views import show_warning
 
 LIST_CSS = """
@@ -52,23 +54,36 @@ LIST_CSS = """
     padding: 0.75rem 1rem;
     color: inherit;
 }
-[class*="st-key-msg_"][class*="_mine"] [class*="st-key-link_"] {
-    align-self: flex-end;
-    margin-left: auto;
-}
-[class*="st-key-msg_"][class*="_mine"] [class*="st-key-link_"] .stButton {
-    display: flex;
-    justify-content: flex-end;
-}
 </style>
 """
 
 
-def show_message(text, i):
-    st.markdown(utils.safe_text(text))
-    for j, url in enumerate(utils.extract_urls(text)):
-        if st.button(f"\U0001F517 {utils.shorten_url(url)}", key=f"link_{i}_{j}"):
-            show_warning(url)
+@st.cache_data(show_spinner=False)
+def cached_level(url):
+    return phishing_services.analyze_url(url)["level"]
+
+
+def level_of(url):
+    try:
+        return cached_level(url)
+    except Exception:
+        return None  # a failed score counts as suspicious, and is not cached
+
+
+def show_message(text, i, mine):
+    levels = {url: level_of(url) for url in utils.extract_urls(text)}
+    result = message_body(
+        key=f"body_{i}",
+        data={
+            "segments": links.build_segments(text, levels),
+            "cards": links.build_cards(text, levels),
+            "align": "right" if mine else "left",
+        },
+        width="content",
+        on_open_change=lambda: None,
+    )
+    if result.open:
+        links.open_checked(text, result.open, show_warning)
 
 
 @st.fragment(run_every=settings.POLL_SECONDS)
@@ -77,10 +92,10 @@ def conversation_view(db, me, other, profiles):
         sender = msg["sender"]
         with st.container(key=f"msg_{i}_{utils.side_for(sender, me)}"):
             if sender == me:
-                show_message(msg["text"], i)
+                show_message(msg["text"], i, mine=True)
             else:
                 with st.chat_message(sender, avatar=utils.avatar_for(sender, profiles.get(sender))):
-                    show_message(msg["text"], i)
+                    show_message(msg["text"], i, mine=False)
 
 
 def open_chat(me, username):

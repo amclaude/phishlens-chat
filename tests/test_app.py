@@ -40,7 +40,7 @@ def test_wrong_login_shows_error(app):
     assert [e.value for e in at.error] == ["Wrong username or password."]
 
 
-def test_signup_then_link_button_opens_warning(app, tmp_path):
+def test_signup_then_message_with_link_renders(app, tmp_path):
     db = LocalStore(tmp_path / "s.json")
     db.create_user("bob", "pass1234", "Bob B", "bob@example.com")
     db.send_message("bob", "alice", "check http://185.23.44.9/verify/login.php now")
@@ -53,13 +53,8 @@ def test_signup_then_link_button_opens_warning(app, tmp_path):
     assert not at.exception
     assert at.session_state["user"] == "alice"
     at.button(key="chat_bob").click().run()
-    link_buttons = [b for b in at.button if b.key and b.key.startswith("link_")]
-    assert len(link_buttons) == 1
-    link_buttons[0].click().run()
     assert not at.exception
-    text = " ".join(m.value for m in at.markdown)
-    assert "Risk score" in text
-    assert "IP address" in text
+    assert not [b for b in at.button if b.key and b.key.startswith("link_")]
 
 
 def signed_up(app, tmp_path, others=()):
@@ -207,9 +202,10 @@ def test_bubbles_hide_names_and_own_avatar(app, tmp_path):
     at.run()
     at.button(key="chat_bob").click().run()
     assert not at.exception
-    assert [[t.value for t in m.markdown] for m in at.chat_message] == [["hi"]]
+    # The text is drawn by the message component, which AppTest cannot read.
+    assert [m.name for m in at.chat_message] == ["bob"]
     assert at.chat_message[0].avatar.startswith("data:image/svg+xml")
-    assert "hello" in [t.value for t in at.main.markdown]
+    assert not at.chat_message[0].markdown
     # The only captions on the page are outside the bubbles.
     assert not at.chat_message[0].caption
     assert not any(name in c.value for c in at.main.caption for name in ("alice", "bob", "Bob", "Alice"))
