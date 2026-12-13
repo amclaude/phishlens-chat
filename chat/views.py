@@ -40,12 +40,13 @@ LIST_CSS = """
     background: transparent;
     padding: 0;
     margin-right: auto;
+    align-items: flex-end;
 }
 [class*="st-key-msg_"][class*="_theirs"] [data-testid="stChatMessageContent"] {
     background: rgba(128, 128, 128, 0.15);
     border-radius: 1rem 1rem 1rem 0.25rem;
     flex: 0 1 auto;
-    margin: auto 0;
+    margin: 0;
     width: fit-content;
     max-width: 75%;
     padding: 0.75rem 1rem;

@@ -235,7 +235,8 @@ def test_their_bubble_css_leaves_avatar_outside():
     assert "rgba(128, 128, 128" in content_rule
     assert "background: transparent" in wrapper_rule
     assert "rgba(" not in wrapper_rule
-    assert "margin: auto 0" in content_rule
+    assert "align-items: flex-end" in wrapper_rule
+    assert "margin: 0" in content_rule
 
 
 def test_login_removes_login_form(app, tmp_path):
