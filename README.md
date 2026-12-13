@@ -62,6 +62,7 @@ The model files are in `phishing/artifacts/`: `phishlens_model.joblib`, `phishle
 - Send and read messages. The open conversation refreshes every 3 seconds.
 - Each chat has its own URL, `?chat=<uuid>`. A reload asks for login, then opens that chat.
 - Links in messages show as buttons. Every click goes through the model first.
+- Links in the message text are not clickable. The checked link button is the only way to open them.
 - The pop-up shows a score from 0 to 100, a progress bar, a risk level (Low, Medium, High), the URL and plain reasons.
 - The user can choose "Go back" or "Open anyway". If a link has no scheme, the app adds `http://`.
 - The other person's messages show a round initials avatar on the left, outside a grey bubble. Your messages show on the right in a tinted bubble.

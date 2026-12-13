@@ -41,3 +41,31 @@ def extract_urls(text):
 def shorten_url(url, limit=45):
     """Shorten a URL for a button label."""
     return url if len(url) <= limit else url[: limit - 3] + "..."
+
+
+PUNCT_RE = re.compile(r"([!-/:-@\[-`{-~])")
+
+
+def code_span(url):
+    """Wrap a URL in a markdown code span. Use a longer fence if the URL has backticks."""
+    longest = max((len(run) for run in re.findall(r"`+", url)), default=0)
+    fence = "`" * (longest + 1)
+    pad = " " if url.startswith("`") or url.endswith("`") else ""
+    return f"{fence}{pad}{url}{pad}{fence}"
+
+
+def plain_text(part):
+    """Escape every markdown symbol, so the text shows as typed. Keep line breaks."""
+    return PUNCT_RE.sub(r"\\\1", part).replace("\n", "  \n")
+
+
+def safe_text(text):
+    """Return markdown that shows text as plain text with no links. URLs become code spans."""
+    out = []
+    last = 0
+    for match in URL_RE.finditer(text):
+        out.append(plain_text(text[last:match.start()]))
+        out.append(code_span(match.group(0)))
+        last = match.end()
+    out.append(plain_text(text[last:]))
+    return "".join(out)

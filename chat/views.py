@@ -65,7 +65,7 @@ LIST_CSS = """
 
 
 def show_message(text, i):
-    st.write(text)
+    st.markdown(utils.safe_text(text))
     for j, url in enumerate(utils.extract_urls(text)):
         if st.button(f"\U0001F517 {utils.shorten_url(url)}", key=f"link_{i}_{j}"):
             show_warning(url)
@@ -115,7 +115,7 @@ def chat_screen(db):
         who.markdown(f"Logged in as **{me}**")
         query = st.text_input("Find someone", placeholder="Username, name or exact email", key="search_query")
     profiles = cached_profiles(db)
-    who.markdown(f"Logged in as **{accounts_models.label(me, profiles.get(me))}**")
+    who.markdown(f"Logged in as **{utils.safe_text(accounts_models.label(me, profiles.get(me)))}**")
     wanted = st.query_params.get("chat")
     if wanted is not None:
         # Clicks set the URL and active_chat together, so the URL is never stale here.
@@ -163,5 +163,5 @@ def chat_screen(db):
     if active is None:
         st.info("Pick a chat or search for someone to start chatting.")
         return
-    st.subheader(f"Chat with {accounts_models.label(active, profiles.get(active))}")
+    st.subheader(f"Chat with {utils.safe_text(accounts_models.label(active, profiles.get(active)))}")
     conversation_view(db, me, active, profiles)
