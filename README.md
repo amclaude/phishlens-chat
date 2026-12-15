@@ -15,45 +15,42 @@ The model was trained in a notebook (Google Colab, fixed random seed 42). This r
 
 ## The model
 
-**Data.** The PhiUSIIL Phishing URL dataset (UCI id 967) has 235,795 labeled URLs. Cleaning removed 425 duplicate URLs. 235,370 URLs remained: 134,850 legitimate and 100,520 phishing. The label is set so that 1 means phishing. The data was split 80% train and 20% test (188,296 train rows, 47,074 test rows). The dataset's ready-made columns were not used, because some of them are computed by comparing the URL with a list of legitimate sites. The model computes all features from the raw URL.
+**Deployed model.** The app uses **Config D**. Config C was the earlier model (see the comparison below). Config D replaced it after a check showed that Config C flagged too many real websites.
 
-**Features.** 34 lexical features were built from the URL. 16 of them are used. These 16 leave out every path and query length or structure feature:
+**Data.** Two datasets are combined:
 
-- Domain features: `hostname_length`, `num_subdomains`, `tld_length`, `is_ip`, `has_port`, `hostname_hyphens`, `hostname_digits`, `has_punycode`, `is_shortener`, `hostname_entropy`, `is_https`.
-- Content flags: `suspicious_word_count`, `brand_outside_domain`, `num_at`, `double_slash_in_path`, `has_risky_extension`.
+- The PhiUSIIL Phishing URL dataset (UCI id 967): 235,795 labeled URLs. After cleaning, 235,370 remained.
+- The Sahingoz et al. (2019) phishing URL dataset: 54,763 URLs after cleaning. Its real URLs have subdomains and paths. PhiUSIIL's real URLs almost never do.
 
-**Model.** Random Forest, Config C (tuned): 100 trees, `max_depth` 30, `min_samples_split` 5, `min_samples_leaf` 2, `max_features` log2, `class_weight` balanced. The decision threshold is 0.5.
+Together that is 290,133 URLs. 4,279 rows were removed because their domain is in an outside test set (3,125 from the second dataset, 1,154 from PhiUSIIL). The final data has 285,854 URLs. The split is 182,946 train, 45,737 validation and 57,171 test rows. The label is set so that 1 means phishing. The dataset's ready-made columns were not used. The model computes all features from the raw URL.
 
-**Results on the held-out test set:**
+**Features.** 38 candidate lexical features were built from the URL (feature extractor version 2). 17 of them are used. These 17 leave out every path and query length or structure feature:
+
+- Domain features: `hostname_length`, `tld_length`, `is_ip`, `has_port`, `hostname_hyphens`, `hostname_digits`, `has_punycode`, `is_shortener`, `hostname_entropy`, `is_https`.
+- Subdomain shape features (new in Config D): `deep_subdomains`, `tld_in_subdomain`.
+- Content flags: `suspicious_word_count`, `brand_in_host_outside_domain`, `num_at`, `double_slash_in_path`, `has_risky_extension`.
+
+**Model.** Random Forest, Config D: 300 trees, `max_depth` 20, `min_samples_split` 2, `min_samples_leaf` 2, `max_features` 0.5, `class_weight` none. The decision threshold is 0.5.
+
+**Results on the held-out test set** (57,171 URLs from both datasets):
 
 | Metric | Value |
 |---|---|
-| Accuracy | 0.9608 |
-| F1 | 0.9532 |
-| ROC-AUC | 0.9782 |
-| Precision | 0.9722 |
-| Recall | 0.9348 |
+| Accuracy | 0.8778 |
+| F1 | 0.8627 |
+| ROC-AUC | 0.9357 |
+| Precision | 0.8427 |
+| Recall | 0.8838 |
 
-Cross-validated (5-fold) F1 was 0.9518.
+**Config C and Config D.** Config C was the earlier model. It used PhiUSIIL only. It had a higher F1 on its own PhiUSIIL test set (0.952, against 0.909 for D). But it flagged 53 of 116 real websites from outside the datasets (about 45%). Config D flags 15 of 116 (about 13%). A tool that warns on real sites teaches people to ignore warnings, so D is deployed.
 
-Confusion matrix (phishing is the positive class):
+On the second dataset alone, Config D has a lower F1 (0.732) and ROC-AUC (0.836). Real login pages on subdomains can still score High. Examples are `accounts.google.com/signin` (88) and `online.bdo.com.ph/sso/login` (83). The model reads only the URL text. A subdomain plus a word like "login" looks like phishing to it.
 
-| | Predicted phishing | Predicted legitimate |
-|---|---|---|
-| Actually phishing | 18,794 (TP) | 1,310 (FN) |
-| Actually legitimate | 537 (FP) | 26,433 (TN) |
+**Risk bands.** The score is the phishing probability times 100. Low is below 30. Medium is 30 to 69. High is 70 and above.
 
-**Risk bands.** The score is the phishing probability times 100.
+**Dataset shortcut finding.** The first model (Lab 1) used all 34 features. It reached a test F1 of 0.9974. Yet it scored all 15 legitimate links from outside the dataset as phishing (scores 99 to 100), including `https://www.facebook.com/`. The cause: every legitimate URL in PhiUSIIL is a bare homepage. The model learned "a URL with a path is phishing". Config C (the earlier model) used 16 bias-robust features. Its F1 was about 0.95, but it still flagged many real sites with a subdomain, because PhiUSIIL has almost none. Config D adds the second dataset and subdomain shape features. Its F1 is lower. Its behavior on real sites is better. The outside checks use small sets of URLs (116 real, 40 phishing). They are an early warning, not a full evaluation.
 
-| Level | Score | URLs in test set | Share that is phishing |
-|---|---|---|---|
-| Low | below 30 | 27,111 | 4.1% |
-| Medium | 30 to 69 | 1,434 | 44.6% |
-| High | 70 and above | 18,529 | 99.0% |
-
-**Dataset shortcut finding.** The first model (Lab 1) used all 34 features. It reached a test F1 of 0.9974. Yet it scored all 15 legitimate links from outside the dataset as phishing (scores 99 to 100), including `https://www.facebook.com/`. The cause: every legitimate URL in the dataset is a bare homepage. The model learned "a URL with a path is phishing". The final model uses the 16 bias-robust features. Its F1 is lower (about 0.95). It passes 13 of the same 15 legitimate links and catches all 15 phishing-style links. A lower score on honest behavior is the better result. The outside check uses only a small, hand-written set of URLs. It is an early warning, not a full evaluation.
-
-The model files are in `phishing/artifacts/`: `phishlens_model.joblib`, `phishlens_features.py` and `phishlens_metadata.json`.
+The model files are in `phishing/artifacts/`: `phishlens_model.joblib` (44.9 MB), `phishlens_features.py` and `phishlens_metadata.json`. The first load takes longer than with Config C, because the file is larger. Load the artifacts with scikit-learn 1.9.1, the version pinned in `requirements.txt`.
 
 ## App features
 
@@ -98,7 +95,7 @@ These links are made up. Paste them into a message to try the pop-up.
 - P1, P2: name and email on accounts.
 - U1 to U4: chat list, user search, speed, list layout and avatars.
 
-**Automated tests.** 76 tests pass. They run against `LocalStore` and `streamlit.testing.v1.AppTest`. A guard in `conftest.py` makes any test fail if it tries to create a `FirestoreStore`.
+**Automated tests.** 93 tests pass. They run against `LocalStore` and `streamlit.testing.v1.AppTest`. A guard in `conftest.py` makes any test fail if it tries to create a `FirestoreStore`.
 
 **Not covered or not done:**
 
@@ -191,13 +188,13 @@ Tests use `LocalStore` and `streamlit.testing.v1.AppTest`. They need no network 
 **Model**
 
 - It uses the URL text only. It does not fetch the page. Phishing on a hacked legitimate site, or behind a short clean-looking URL, can be missed.
-- It depends on HTTPS. Without the `is_https` feature, cross-validated F1 falls from 0.9491 to 0.7713. All 1,310 phishing URLs it misses use HTTPS. Any `http://` link looks risky to it.
-- It has residual bias against paths. A legitimate page with a path scores higher than a bare homepage, even though path length is no longer a feature. For example, `docs.python.org` scored 97.8.
+- A link rated Low opens with no pop-up. A phishing link that scores Low is not warned.
+- Real login pages on subdomains can still score High, for example `accounts.google.com/signin` (88).
+- On the second dataset alone, Config D has a lower F1 (0.732). It is a harder test than PhiUSIIL.
 - The data is mostly from 2023. Newer attacker techniques can be missed.
-- The dataset is about 57% legitimate and 43% phishing. Real browsing has far fewer phishing links, so real precision can differ from the test results.
-- Many test URLs share a registered domain with a training URL (13,244 of 47,074). Grouping the folds by domain lowers F1 from 0.9491 to 0.9397. About 0.01 of F1 comes from known hosting sites.
-- A URL-only model has a ceiling. On the format-matched subset, ROC-AUC is 0.7707.
-- The outside-URL check is small and hand-written. The model checks no blocklists, domain age or WHOIS data.
+- The test sets have far more phishing links than real browsing. Real precision can differ from the test results.
+- The HTTPS dependence and domain-grouped checks in the notebook were measured for Config C. They were not measured again for Config D.
+- The outside-URL checks (116 real, 40 phishing) are small. The model checks no blocklists, domain age or WHOIS data.
 - The score is decision support. It is not a verdict.
 
 **App**

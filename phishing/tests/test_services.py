@@ -100,3 +100,14 @@ def test_reasons_only_when_triggered():
     assert "IP address" in text
     clean = analyzer.analyze_url("https://www.google.com")
     assert clean["reasons"] == []
+
+
+def test_deployed_model_is_config_d():
+    _, meta = analyzer.load_model()
+    assert len(meta["selected_features"]) == 17
+    mail = analyzer.analyze_url("https://mail.google.com/mail/u/0/")
+    assert mail["level"] == "Low"
+    assert 0 <= mail["score"] <= 100
+    ip = analyzer.analyze_url("http://185.23.44.9/verify/login.php")
+    assert ip["level"] == "High"
+    assert 0 <= ip["score"] <= 100

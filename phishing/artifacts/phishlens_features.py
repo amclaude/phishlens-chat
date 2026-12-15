@@ -1,7 +1,14 @@
-"""PhishLens lexical URL feature extractor.
+"""PhishLens lexical URL feature extractor, version 2 (Configuration D).
 
-Shared by the training notebook and the PhishLens desktop app so that features
+Shared by the training notebook and the PhishLens Streamlit app so that features
 are always computed the same way. Uses only the Python standard library.
+
+Changes from version 1 (Lab 2, Configurations A-C), see notebook Section 17.4:
+- has_risky_extension: only files that install or run something (.exe, .apk, .zip, ...).
+  Normal web page endings (.html, .php, .aspx, .js) are no longer counted.
+- num_at: counts only an '@' before the domain (http://paypal.com@evil.example),
+  not an '@' in a path (https://medium.com/@author).
+- New: deep_subdomains, tld_in_subdomain, subdomain_length, brand_in_host_outside_domain.
 """
 import ipaddress
 import math
@@ -26,8 +33,11 @@ SHORTENERS = {
     "shorturl.at", "tiny.cc", "rb.gy", "s.id", "t.ly", "bl.ink", "short.io", "v.gd", "qrco.de", "lnkd.in",
 }
 SECOND_LEVEL_LABELS = {"co", "com", "net", "org", "gov", "edu", "ac", "mil", "nic", "or", "ne", "go"}
-RISKY_EXTENSIONS = (".php", ".html", ".htm", ".asp", ".aspx", ".jsp", ".cgi", ".exe", ".zip",
-                    ".apk", ".scr", ".js", ".bin")
+# Files that install or run something. Web page endings (.html, .php, .aspx, .js) are not risky by themselves.
+RISKY_EXTENSIONS = (".exe", ".apk", ".scr", ".zip", ".rar", ".7z", ".bin", ".msi", ".bat", ".cmd", ".jar",
+                    ".dmg", ".iso", ".vbs", ".ps1")
+# Endings that make a subdomain look like another site's address, as in paypal.com.secure-login.top
+TLD_TOKENS = {"com", "net", "org", "gov", "edu", "info", "biz", "ph", "us", "uk", "co", "io"}
 
 FEATURE_NAMES = [
     "url_length", "hostname_length", "path_length", "query_length", "longest_token_length",
@@ -38,6 +48,7 @@ FEATURE_NAMES = [
     "has_punycode", "is_shortener", "double_slash_in_path", "url_entropy", "hostname_entropy",
     "suspicious_word_count", "brand_outside_domain",
     "is_https", "path_depth", "has_risky_extension",
+    "deep_subdomains", "tld_in_subdomain", "subdomain_length", "brand_in_host_outside_domain",
 ]
 
 FEATURE_DESCRIPTIONS = {
@@ -46,7 +57,7 @@ FEATURE_DESCRIPTIONS = {
     "longest_token_length": "longest unbroken word/token",
     "num_dots": "number of dots", "num_hyphens": "number of hyphens",
     "num_underscores": "number of underscores", "num_slashes": "number of slashes in path",
-    "num_at": "'@' symbols (can hide the real destination)", "num_question": "'?' symbols",
+    "num_at": "'@' before the domain (hides the real destination)", "num_question": "'?' symbols",
     "num_equals": "'=' symbols (parameters)", "num_ampersand": "'&' symbols (parameters)",
     "num_percent": "'%' encoded characters", "num_digits": "number of digits",
     "digit_ratio": "share of digits", "letter_ratio": "share of letters",
@@ -60,7 +71,11 @@ FEATURE_DESCRIPTIONS = {
     "suspicious_word_count": "suspicious words (login, verify, ...)",
     "brand_outside_domain": "brand name outside the real domain",
     "is_https": "HTTPS usage", "path_depth": "folder depth of the path",
-    "has_risky_extension": "risky file extension (.php, .exe, ...)",
+    "has_risky_extension": "file that installs or runs something (.exe, .apk, .zip, ...)",
+    "deep_subdomains": "two or more subdomains (besides www.)",
+    "tld_in_subdomain": "a subdomain that looks like another site's address (paypal.com.evil.top)",
+    "subdomain_length": "length of the subdomain part (without www.)",
+    "brand_in_host_outside_domain": "brand name in a subdomain of another domain",
 }
 
 _IP_LIKE = re.compile(r"^(0x[0-9a-f]+|\d+)(\.(0x[0-9a-f]+|\d+)){0,3}$")
@@ -131,7 +146,7 @@ def extract_features(url):
         "num_hyphens": url.count("-"),
         "num_underscores": url.count("_"),
         "num_slashes": path.count("/"),
-        "num_at": url.count("@"),
+        "num_at": parts.netloc.count("@"),
         "num_question": url.count("?"),
         "num_equals": url.count("="),
         "num_ampersand": url.count("&"),
@@ -154,6 +169,10 @@ def extract_features(url):
         "suspicious_word_count": sum(w in lower for w in SUSPICIOUS_WORDS),
         "brand_outside_domain": int(any(b in outside_domain and b not in reg_name for b in BRAND_WORDS)),
         "is_https": int(parts.scheme.lower() == "https"),
+        "deep_subdomains": int(len(sub_no_www) >= 2),
+        "tld_in_subdomain": int(any(label in TLD_TOKENS for label in sub_no_www)),
+        "subdomain_length": len(".".join(sub_no_www)),
+        "brand_in_host_outside_domain": int(any(b in ".".join(sub) and b not in reg_name for b in BRAND_WORDS)),
         "path_depth": len([seg for seg in path.split("/") if seg]),
         "has_risky_extension": int(path.lower().endswith(RISKY_EXTENSIONS)),
     }
